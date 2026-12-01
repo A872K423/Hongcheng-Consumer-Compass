@@ -768,11 +768,13 @@ function createFrontageStartup({mask, status, timeoutMs = 25000}) {
   };
 }
 
+</script>
 <script>
   window._AMapSecurityConfig = { securityJsCode: 'aef710a76c5a2a23b905d140ca09029c' };
 </script>
 <script src="https://webapi.amap.com/maps?v=2.0&key=3a11874aa9431f16eb5d6deb3452d721"></script>
 <script src="https://webapi.amap.com/loca?v=2.0.0&key=3a11874aa9431f16eb5d6deb3452d721"></script>
+<script>
 function createMapOverlayLayer({ map, entries, expectedCount = entries?.length,
   visible = true, filter = () => true, onChange = () => {} }) {
   if (!Array.isArray(entries) || !Number.isInteger(expectedCount) || expectedCount < 0
