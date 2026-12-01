@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify required files
+        run: |
+          test -f index.html
+          test -f README.md
+          test -f LICENSE
+
+      - name: Basic HTML sanity
+        run: |
+          grep -qi "<!doctype html>" index.html
+          grep -q "webapi.amap.com" index.html
+
+      - name: README image references exist
+        run: |
+          for p in $(grep -o "](screenshots/[^)]*)" README.md | sed "s/](//;s/)//"); do
+            test -f "$p" || { echo "missing $p"; exit 1; }
+          done
