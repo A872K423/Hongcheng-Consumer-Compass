@@ -74,3 +74,5 @@ MIT License · 数据口径与分析结论仅用于学习与作品展示，不�
 ---
 
 作者：金扬帆 · 2026
+
+> **🚀 在线体验地址**：[点击这里直接访问交互地图](https://a872k423.github.io/Hongcheng-Consumer-Compass/)
