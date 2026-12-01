@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-html-theme="soft">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- HTML_THEME_CSS_START -->
+<style data-html-theme-kit>
+/* Shared page chrome; business/legend colors must keep their semantic meaning. */
+:root, :root[data-html-theme="standard"] {
+  color-scheme: light;
+  --html-theme-bg: #f5f7fa;
+  --html-theme-surface: #ffffff;
+  --html-theme-surface-alt: #eef3f9;
+  --html-theme-text: #1e293b;
+  --html-theme-muted: #596b82;
+  --html-theme-border: #d7e0eb;
+  --html-theme-accent: #1967d2;
+  --html-theme-on-accent: #ffffff;
+}
+:root[data-html-theme="soft"] {
+  color-scheme: light;
+  --html-theme-bg: #f1f3f5;
+  --html-theme-surface: #ffffff;
+  --html-theme-surface-alt: #edf1f5;
+  --html-theme-text: #243044;
+  --html-theme-muted: #667386;
+  --html-theme-border: #d7dee7;
+  --html-theme-accent: #1967d2;
+  --html-theme-on-accent: #ffffff;
+}
+:root[data-html-theme="dark"] {
+  color-scheme: dark;
+  --html-theme-bg: #111a26;
+  --html-theme-surface: #1b2839;
+  --html-theme-surface-alt: #26374b;
+  --html-theme-text: #e8eef6;
+  --html-theme-muted: #b1c1d5;
+  --html-theme-border: #42546b;
+  --html-theme-accent: #94bdff;
+  --html-theme-on-accent: #112849;
+}
+.html-theme-controls {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px;
+  flex: 0 0 auto; padding: 3px; border: 1px solid var(--html-theme-border);
+  border-radius: 9px; background: var(--html-theme-surface);
+  color: var(--html-theme-text); vertical-align: middle;
+}
+.html-theme-controls[hidden] { display: none !important; }
+.html-theme-controls button[data-html-theme-choice] {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 30px; padding: 4px 8px; margin: 0; border: 1px solid transparent;
+  border-radius: 6px; background: transparent; color: var(--html-theme-muted);
+  font: 500 12px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  cursor: pointer; white-space: nowrap; box-shadow: none;
+}
+.html-theme-controls button[data-html-theme-choice]:hover {
+  background: var(--html-theme-surface-alt); color: var(--html-theme-text);
+}
+.html-theme-controls button[data-html-theme-choice][aria-pressed="true"] {
+  background: var(--html-theme-surface-alt); color: var(--html-theme-accent);
+  border-color: var(--html-theme-border); font-weight: 700;
+}
+.html-theme-controls button[data-html-theme-choice]:focus-visible {
+  outline: 2px solid var(--html-theme-accent); outline-offset: 2px;
+}
+.html-theme-swatch { width: 9px; height: 9px; border: 1px solid #8796a8; border-radius: 50%; }
+[data-html-theme-choice="standard"] .html-theme-swatch { background: #fff; }
+[data-html-theme-choice="soft"] .html-theme-swatch { background: #d1d6dc; }
+[data-html-theme-choice="dark"] .html-theme-swatch { background: #24364c; }
+.html-theme-controls [data-html-theme-status] { max-width: 230px; font-size: 12px; }
+.html-theme-controls [data-html-theme-status]:empty { display: none; }
+@media (pointer: coarse) {
+  .html-theme-controls button[data-html-theme-choice] { min-height: 40px; }
+}
+@media print { .html-theme-controls { display: none; } }
+</style>
+<!-- HTML_THEME_CSS_END -->
+<!-- HTML_THEME_JS_START -->
+<script data-html-theme-kit>
+/* Inline before page scripts. No storage, SDK loading, or map reconstruction. */
+(function (global) {
+  'use strict';
+  if (global.HTMLTheme) return;
+  var styles = {standard: 'amap://styles/normal', soft: 'amap://styles/whitesmoke', dark: 'amap://styles/dark'};
+  var maps = new Set();
+  var current = 'soft';
+  var failure = '';
+  var doc = global.document;
+
+  function syncControls() {
+    doc.documentElement.setAttribute('data-html-theme', current);
+    doc.querySelectorAll('[data-html-theme-choice]').forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.getAttribute('data-html-theme-choice') === current));
+    });
+    doc.querySelectorAll('[data-html-theme-status]').forEach(function (status) { status.textContent = failure; });
+  }
+
+  function styleMap(map) {
+    try { map.setMapStyle(styles[current]); }
+    catch (_) { failure = '底图主题切换失败，请重试；业务数据已保留。'; }
+  }
+
+  function setTheme(theme) {
+    if (!Object.prototype.hasOwnProperty.call(styles, theme)) return false;
+    current = theme;
+    failure = '';
+    maps.forEach(styleMap);
+    syncControls();
+    doc.dispatchEvent(new CustomEvent('htmlthemechange', {detail: {theme: current, mapStyle: styles[current]}}));
+    return !failure;
+  }
+
+  global.HTMLTheme = Object.freeze({
+    setTheme: setTheme,
+    mountMapControls: function (host) {
+      var source = doc.querySelector('[data-map-theme-controls]');
+      if (!source) return function () {};
+      var controls = source.cloneNode(true);
+      controls.removeAttribute('data-map-theme-controls');
+      controls.setAttribute('data-map-tools-theme', '');
+      controls.hidden = false;
+      host.appendChild(controls);
+      syncControls();
+      return function () { controls.remove(); };
+    },
+    bindMap: function (map) {
+      if (!map || typeof map.setMapStyle !== 'function') throw new TypeError('HTMLTheme.bindMap requires a map instance');
+      maps.add(map);
+      styleMap(map);
+      syncControls();
+      return function () { maps.delete(map); };
+    },
+    unbindMap: function (map) { maps.delete(map); }
+  });
+  // Always start in soft, including sandboxed iframe/file previews without storage.
+  syncControls();
+  doc.addEventListener('click', function (event) {
+    var button = event.target.closest && event.target.closest('button[data-html-theme-choice]');
+    if (button && button.closest('[data-html-theme-controls]')) setTheme(button.getAttribute('data-html-theme-choice'));
+  }, true); // Capture before MapTools stops clicks from reaching the map.
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', syncControls, {once: true});
+})(window);
+</script>
+<!-- HTML_THEME_JS_END -->
+<title>洪城消费罗盘 · 南昌市消费热力标注工作台</title>
+<!-- HTML_THEME_CONTROLS_START -->
+<div class="html-theme-controls" data-html-theme-controls hidden data-map-theme-controls role="group" aria-label="页面主题">
+  <button type="button" data-html-theme-choice="soft" aria-pressed="true"><span class="html-theme-swatch" aria-hidden="true"></span>浅灰</button>
+  <button type="button" data-html-theme-choice="standard" aria-pressed="false"><span class="html-theme-swatch" aria-hidden="true"></span>标准</button>
+  <button type="button" data-html-theme-choice="dark" aria-pressed="false"><span class="html-theme-swatch" aria-hidden="true"></span>深色</button>
+  <span data-html-theme-status role="status" aria-live="polite"></span>
+</div>
+<!-- HTML_THEME_CONTROLS_END -->
+<!-- AMAP_MAP_TOOLS_START -->
+<style data-map-tools-kit>
+/* Map camera/measurement controls only. Business panels keep their own owner. */
+.amap-map-tools {
+  --map-tools-size: 36px;
+  position: absolute; top: 12px; left: 12px; z-index: 210;
+  width: var(--map-tools-size); font: 12px/1.5 system-ui, sans-serif;
+  color: var(--html-theme-text, #1e293b);
+}
+.amap-map-tools button {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+  width: var(--map-tools-size); height: var(--map-tools-size); min-height: 0;
+  margin: 0; padding: 0; border: 1px solid var(--html-theme-border, #d7e0eb);
+  border-radius: 9px; background: var(--html-theme-surface, #fff);
+  color: inherit; cursor: pointer; font: 600 12px/1 system-ui, sans-serif;
+  box-shadow: 0 2px 8px #15294018; touch-action: manipulation;
+}
+.amap-map-tools button:hover { background: var(--html-theme-surface-alt, #eef3f9); }
+.amap-map-tools .amap-map-tools-toggle { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.amap-map-tools[data-dragging] .amap-map-tools-toggle { cursor: grabbing; }
+.amap-map-tools button:focus-visible { outline: 2px solid var(--html-theme-accent, #1967d2); outline-offset: 2px; }
+.amap-map-tools button[aria-pressed="true"], .amap-map-tools-toggle[aria-expanded="true"] {
+  color: var(--html-theme-accent, #1967d2); background: var(--html-theme-surface-alt, #eef3f9);
+}
+.amap-map-tools button:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+.amap-map-tools svg { width: 19px; height: 19px; pointer-events: none; flex-shrink: 0; }
+.amap-map-tools-panel {
+  box-sizing: border-box;
+  display: grid; grid-template-columns: repeat(2, var(--map-tools-size)); gap: 4px;
+  overflow-y: auto; overscroll-behavior: contain;
+  width: max-content; padding: 5px; margin-top: 6px; border-radius: 12px;
+  background: var(--html-theme-surface, #fff); border: 1px solid var(--html-theme-border, #d7e0eb);
+  box-shadow: 0 4px 18px #15294020;
+}
+.amap-map-tools-panel button { box-shadow: none; border-color: transparent; }
+.amap-map-tools [data-map-tools-theme] {
+  grid-column: 1 / -1; display: grid; gap: 2px; min-width: 0;
+  margin-top: 3px; padding: 5px 0 0; border: 0;
+  border-top: 1px solid var(--html-theme-border, #d7e0eb); border-radius: 0;
+}
+.amap-map-tools [data-map-tools-theme]::before {
+  content: '底图'; padding: 0 5px 2px; font-size: 10px;
+  line-height: 1.4; color: var(--html-theme-muted, #667386);
+}
+.amap-map-tools [data-map-tools-theme] button[data-html-theme-choice] {
+  width: 100%; height: 28px; min-height: 28px; padding: 0 7px;
+  justify-content: flex-start; gap: 6px; border-radius: 6px; font-size: 11px;
+}
+.amap-map-tools [data-map-tools-theme] .html-theme-swatch { width: 8px; height: 8px; flex-shrink: 0; }
+.amap-map-tools [data-map-tools-theme] [data-html-theme-status] { max-width: 76px; overflow-wrap: anywhere; font-size: 10px; }
+.amap-map-tools [hidden] { display: none !important; }
+.amap-map-tools-status {
+  box-sizing: border-box; margin-top: 6px; width: 190px; max-width: calc(100vw - 32px);
+  padding: 7px 9px; border-radius: 8px; background: var(--html-theme-surface, #fff);
+  border: 1px solid var(--html-theme-border, #d7e0eb); box-shadow: 0 2px 8px #15294018;
+}
+.amap-map-tools-status:empty { display: none; }
+@media (pointer: coarse) {
+  .amap-map-tools { --map-tools-size: 44px; }
+  .amap-map-tools [data-map-tools-theme] button[data-html-theme-choice] { height: 40px; }
+}
+@media print { .amap-map-tools { display: none; } }
+</style>
+<script data-map-tools-kit>
+/* Shared AMap JSAPI 2.0 controls; no business data, layer rebuilds, or location requests. */
+(function (global) {
+  'use strict';
+  const bindings = new WeakMap();
+  let serial = 0;
+  const icons = {
+    tools: '<path d="m4 6 8-3 8 3v12l-8 3-8-3Z M12 3v18 M4 10l8 3 8-3"/>',
+    north: '<path d="m12 3 6 17-6-4-6 4Z"/><path d="M12 3v13" stroke="#e35353"/>',
+    plus: '<path d="M12 5v14 M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    ruler: '<path d="m3 15 12-12 6 6-12 12Z M12 6l3 3 M9 9l2 2 M6 12l3 3"/>',
+    clear: '<path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 10v7 M14 10v7"/>',
+    home: '<circle cx="12" cy="12" r="6"/><path d="M12 2v5 M12 17v5 M2 12h5 M17 12h5"/>',
+    full: '<path d="M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5"/>'
+  };
+  function bind(map, options) {
+    if (bindings.has(map)) return bindings.get(map);
+    options = options || {};
+    const container = map.getContainer();
+    const doc = container.ownerDocument;
+    const fullscreenTarget = options.fullscreenTarget || container.closest('[data-map-workspace]') || container;
+    const root = doc.createElement('div');
+    root.className = 'amap-map-tools'; root.setAttribute('data-map-tools', '');
+    const panel = doc.createElement('div');
+    panel.className = 'amap-map-tools-panel'; panel.id = 'amap-map-tools-' + (++serial);
+    panel.setAttribute('role', 'group'); panel.setAttribute('aria-label', '地图操作'); panel.hidden = true;
+    const status = doc.createElement('div');
+    status.className = 'amap-map-tools-status'; status.setAttribute('role', 'status'); status.hidden = true;
+    let disposed = false, expanded = false, measuring = false, loading = false, ruler = null;
+    let token = 0, timer = null, finishTimer = null, hasMeasurement = false;
+    let drag = null, suppressClick = false;
+    const domListeners = [], mapListeners = [];
+    let unmountTheme = () => {};
+    const center = map.getCenter();
+    const initial = {center: [center.lng, center.lat], zoom: map.getZoom(), pitch: map.getPitch(), rotation: map.getRotation()};
+    const sdk = options.AMap || global.AMap;
+    function listen(target, event, handler, capture = false) {
+      target.addEventListener(event, handler, capture); domListeners.push([target, event, handler, capture]);
+    }
+    function fitPosition(left = root.offsetLeft, top = root.offsetTop) {
+      if (disposed || !container.clientWidth || !container.clientHeight) return;
+      panel.style.maxHeight = Math.max(36, container.clientHeight - toggle.offsetHeight -
+        (status.hidden ? 0 : status.offsetHeight + 6) - 22) + 'px';
+      const width = Math.max(toggle.offsetWidth, panel.hidden ? 0 : panel.offsetWidth, status.hidden ? 0 : status.offsetWidth);
+      const height = root.offsetHeight;
+      const maxLeft = Math.max(0, container.clientWidth - width - 8);
+      const maxTop = Math.max(0, container.clientHeight - height - 8);
+      root.style.left = Math.min(maxLeft, Math.max(Math.min(8, maxLeft), left)) + 'px';
+      root.style.top = Math.min(maxTop, Math.max(Math.min(8, maxTop), top)) + 'px';
+      root.style.right = 'auto'; root.style.bottom = 'auto';
+    }
+    function tell(message) { status.textContent = message; status.hidden = !expanded || !message; fitPosition(); }
+    function button(action, label, icon, handler) {
+      const b = doc.createElement('button'); b.type = 'button'; b.title = label;
+      b.setAttribute('aria-label', label); b.setAttribute('data-map-tool', action);
+      if (icon) b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[icon] + '</svg>';
+      else b.textContent = '3D';
+      listen(b, 'click', handler); return b;
+    }
+    function stopMeasure(clear) {
+      ++token; clearTimeout(timer); clearTimeout(finishTimer); loading = false; measuring = false;
+      if (ruler) ruler.turnOff(!!clear);
+      if (clear) hasMeasurement = false;
+      sync();
+    }
+    function setExpanded(value) {
+      expanded = value; panel.hidden = !value; toggle.setAttribute('aria-expanded', String(value));
+      toggle.setAttribute('aria-label', value ? '收起地图工具' : '展开地图工具');
+      toggle.title = (value ? '收起地图工具' : '展开地图工具') + '（拖动可换位置）';
+      if (!value) { stopMeasure(false); tell(''); }
+      else status.hidden = !status.textContent;
+      fitPosition();
+    }
+    const toggle = button('toggle', '展开地图工具', 'tools', event => {
+      if (suppressClick && event.detail !== 0) { suppressClick = false; event.preventDefault(); return; }
+      suppressClick = false; setExpanded(!expanded);
+    });
+    toggle.title = '展开地图工具（拖动可换位置）';
+    toggle.className = 'amap-map-tools-toggle'; toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-controls', panel.id);
+    const north = button('north', '指南针 · 恢复正北', 'north', () => map.setRotation(0));
+    const mode = button('pitch', '切换为 3D 视图', null, () => { map.setPitch(map.getPitch() > 0 ? 0 : (options.pitch || 45)); sync(); });
+    const plus = button('zoom-in', '放大地图', 'plus', () => map.zoomIn());
+    const minus = button('zoom-out', '缩小地图', 'minus', () => map.zoomOut());
+    const measure = button('measure', '测距', 'ruler', () => {
+      if (loading || measuring) { stopMeasure(false); tell('已退出测距，已完成的测距线保留。'); return; }
+      loading = true; sync(); tell('正在加载测距工具…');
+      const current = ++token;
+      function fail() {
+        if (disposed || current !== token) return;
+        stopMeasure(false); tell('测距工具暂不可用，请稍后重试。');
+      }
+      timer = setTimeout(fail, 12000);
+      try {
+        map.plugin(['AMap.RangingTool'], () => {
+          if (disposed || current !== token) return;
+          clearTimeout(timer);
+          try {
+            if (!ruler) { ruler = new sdk.RangingTool(map); ruler.on('end', measurementEnd); }
+            loading = false; measuring = true; hasMeasurement = true;
+            ruler.turnOn(); sync(); tell('点选测距，双击结束；Esc 退出。测量为折线距离。');
+          } catch (_) { fail(); }
+        });
+      } catch (_) { fail(); }
+    });
+    function measurementEnd() {
+      // Let the final map click finish before business click handlers become active again.
+      finishTimer = setTimeout(() => {
+        if (disposed) return;
+        stopMeasure(false); tell('测距完成。可再次测距，或清除测距线。');
+      }, 0);
+    }
+    const clear = button('clear-measure', '清除测距线', 'clear', () => { stopMeasure(true); tell('已清除测距线。'); });
+    const home = button('home', '回到初始视图', 'home', () => {
+      map.setZoomAndCenter(initial.zoom, initial.center); map.setRotation(initial.rotation); map.setPitch(initial.pitch); sync();
+    });
+    const full = button('fullscreen', '全屏地图', 'full', () => {
+      try {
+        const request = doc.fullscreenElement === fullscreenTarget ? doc.exitFullscreen() : fullscreenTarget.requestFullscreen();
+        Promise.resolve(request).catch(() => { if (!disposed) tell('当前窗口无法全屏，请在独立页面中打开。'); });
+      } catch (_) { tell('当前窗口无法全屏，请在独立页面中打开。'); }
+    });
+    full.disabled = !fullscreenTarget.requestFullscreen || doc.fullscreenEnabled === false;
+    if (full.disabled) { full.title = '当前窗口不支持全屏'; full.setAttribute('aria-label', full.title); }
+    function sync() {
+      if (disposed) return;
+      const rotation = map.getRotation();
+      north.firstElementChild.style.transform = 'rotate(' + (-rotation) + 'deg)';
+      north.title = '指南针 · 当前旋转 ' + Math.round(rotation) + '°，点击恢复正北';
+      const flat = map.getPitch() === 0;
+      mode.textContent = flat ? '3D' : '2D'; mode.title = flat ? '切换为 3D 视图' : '切换为 2D 视图';
+      mode.setAttribute('aria-label', mode.title); mode.disabled = options.viewMode === '2D';
+      if (mode.disabled) { mode.title = '此地图仅支持 2D 视图'; mode.setAttribute('aria-label', mode.title); }
+      const range = map.getZooms(), zoom = map.getZoom();
+      plus.disabled = zoom >= range[1]; minus.disabled = zoom <= range[0];
+      measure.setAttribute('aria-pressed', String(measuring || loading));
+      measure.title = loading ? '取消加载测距工具' : measuring ? '退出测距' : '测距';
+      measure.setAttribute('aria-label', measure.title); clear.disabled = !hasMeasurement;
+      full.setAttribute('aria-pressed', String(doc.fullscreenElement === fullscreenTarget));
+      if (!full.disabled) { full.title = doc.fullscreenElement === fullscreenTarget ? '退出全屏' : '全屏地图'; full.setAttribute('aria-label', full.title); }
+    }
+    panel.append(north, mode, plus, minus, measure, clear, home, full); root.append(toggle, panel, status);
+    if (global.HTMLTheme && global.HTMLTheme.mountMapControls) {
+      unmountTheme = global.HTMLTheme.mountMapControls(panel);
+    }
+    listen(toggle, 'pointerdown', event => {
+      if (drag || event.button !== 0 || event.isPrimary === false) return;
+      suppressClick = false;
+      const bounds = container.getBoundingClientRect();
+      drag = {id:event.pointerId, x:event.clientX, y:event.clientY, left:root.offsetLeft, top:root.offsetTop,
+        scaleX:bounds.width / container.clientWidth || 1, scaleY:bounds.height / container.clientHeight || 1, moved:false};
+      if (toggle.setPointerCapture) toggle.setPointerCapture(event.pointerId);
+    });
+    listen(doc, 'pointermove', event => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+      drag.moved = true; root.setAttribute('data-dragging', 'true');
+      event.preventDefault(); event.stopPropagation();
+      fitPosition(drag.left + dx / drag.scaleX, drag.top + dy / drag.scaleY);
+    }, true);
+    function endDrag(event) {
+      if (!drag || event.pointerId !== drag.id) return;
+      const previous = drag; drag = null;
+      suppressClick = previous.moved; root.removeAttribute('data-dragging');
+      if (previous.moved) { event.preventDefault(); event.stopPropagation(); }
+      if (toggle.hasPointerCapture && toggle.hasPointerCapture(previous.id)) toggle.releasePointerCapture(previous.id);
+    }
+    listen(doc, 'pointerup', endDrag, true);
+    listen(doc, 'pointercancel', endDrag, true);
+    listen(toggle, 'lostpointercapture', endDrag);
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'dblclick', 'wheel', 'contextmenu']
+      .forEach(event => listen(root, event, e => e.stopPropagation()));
+    listen(doc, 'pointerdown', e => { if (expanded && !measuring && !loading && !root.contains(e.target)) setExpanded(false); });
+    listen(root, 'keydown', e => {
+      if (e.key !== 'Escape') e.stopPropagation();
+    });
+    listen(doc, 'keydown', e => {
+      if (e.key === 'Escape' && expanded) { e.preventDefault(); setExpanded(false); tell('已退出测距。'); toggle.focus(); }
+    });
+    listen(doc, 'fullscreenchange', () => { sync(); map.resize(); fitPosition(); });
+    if (global.addEventListener) listen(global, 'resize', () => fitPosition());
+    ['zoomchange', 'rotatechange', 'pitchchange'].forEach(event => { map.on(event, sync); mapListeners.push([event, sync]); });
+    container.appendChild(root); sync(); fitPosition();
+    const resizeObserver = global.ResizeObserver ? new global.ResizeObserver(() => fitPosition()) : null;
+    if (resizeObserver) resizeObserver.observe(container);
+    const api = {
+      isMeasuring: () => measuring || loading,
+      destroy: () => {
+        if (disposed) return;
+        stopMeasure(true); disposed = true;
+        if (drag && toggle.hasPointerCapture && toggle.hasPointerCapture(drag.id)) toggle.releasePointerCapture(drag.id);
+        drag = null;
+        if (resizeObserver) resizeObserver.disconnect();
+        if (ruler) ruler.off('end', measurementEnd);
+        domListeners.forEach(([target, event, handler, capture]) => target.removeEventListener(event, handler, capture));
+        mapListeners.forEach(([event, handler]) => map.off(event, handler));
+        unmountTheme(); root.remove(); bindings.delete(map);
+      }
+    };
+    bindings.set(map, api); return api;
+  }
+  global.MapTools = {
+    bind,
+    unbind: map => { const binding = bindings.get(map); if (binding) binding.destroy(); },
+    isMeasuring: map => { const binding = bindings.get(map); return !!binding && binding.isMeasuring(); }
+  };
+})(window);
+</script>
+<!-- AMAP_MAP_TOOLS_END -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--html-theme-bg);color:var(--html-theme-text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;font-size:14px;overflow:hidden;-webkit-font-smoothing:antialiased}
+#app{height:100dvh;display:flex;flex-direction:row}
+/* ===== 左栏 30%：纯白流式 ===== */
+#left-brain{flex:0 0 350px;min-width:300px;max-width:380px;background:#FFFFFF;color:#1f2d3d;display:flex;flex-direction:column;border-right:1px solid #e8eaee;z-index:35;min-height:0}
+#left-brain .lb-head{flex:0 0 auto;padding:18px 18px 12px;border-bottom:1px solid #f0f1f4}
+#left-brain .lb-head h1{font-size:16.5px;font-weight:700;letter-spacing:.2px;color:#1f2d3d}
+#left-brain .lb-head .cal{font-size:11px;color:#8a94a3;line-height:1.6;margin-top:6px}
+#left-brain .lb-body{flex:1;overflow-y:auto;padding:12px 18px;min-height:0}
+#left-brain .lb-body h2{font-size:12px;color:#7a8699;font-weight:600;letter-spacing:.6px;margin:4px 0 10px}
+/* 商圈垂直卡片 */
+.rpt-block{margin-bottom:12px;padding:10px 12px;background:#fafbfd;border:1px solid #eef0f4;border-radius:8px}
+.rpt-block p{font-size:11px;color:#3c4858;line-height:1.7;margin-bottom:7px}
+.rpt-block p:last-child{margin-bottom:0}
+.rpt-block p b{color:#1f2d3d}
+.biz-card{border:1px solid #e8eaee;border-radius:10px;padding:12px 14px;margin-bottom:10px;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s;background:#fff}
+.biz-card:hover{background:#f5f5f5}
+.biz-card.active{border-color:#1E88E5;box-shadow:0 2px 10px rgba(30,136,229,.18)}
+.biz-card .bc-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.biz-card .bc-title b{font-size:13.5px;color:#1f2d3d}
+.biz-card .bc-title .rank{font-size:10px;color:#8a94a3}
+.biz-card.active .bc-title b{color:#1E88E5}
+.bc-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.bc-tag{background:#f4f7fb;border:1px solid #e3eaf3;border-radius:6px;padding:4px 8px;font-size:10.5px;color:#5a6675;line-height:1.35}
+.bc-tag b{display:block;font-size:13px;color:#1f2d3d;font-weight:700}
+.bc-tag.hot b{color:#1E88E5}
+.bc-verdict{display:inline-block;font-size:10.5px;padding:2px 9px;border-radius:10px;background:#eef4fc;color:#1E88E5;font-weight:600}
+.biz-card .bc-extra{font-size:10.5px;color:#8a94a3;margin-top:6px;line-height:1.5}
+/* 左栏底部推荐（固定） */
+#left-brain .lb-foot{flex:0 0 auto;border-top:1px solid #f0f1f4;background:#fafbfd;padding:12px 18px}
+#left-brain .lb-foot .rec-title{font-size:11px;font-weight:700;color:#1E88E5;letter-spacing:.5px;margin-bottom:5px}
+#left-brain .lb-foot .rec{font-size:11px;line-height:1.9;color:#1f3a5f;background:#eaf3fc;border-left:3px solid #1E88E5;border-radius:0 8px 8px 0;padding:8px 10px}
+#left-brain .lb-foot .foot-note{font-size:9.5px;color:#98a1af;margin-top:6px;line-height:1.5}
+/* ===== 右图 70% ===== */
+main[data-map-workspace]{flex:1;position:relative;min-height:0;min-width:0}
+#map{position:absolute;inset:0;width:100%;height:100%}
+/* 右上悬浮控制面板（官方模板样式） */
+#map-summary{position:absolute;top:20px;right:20px;left:auto;bottom:auto;width:300px;max-height:calc(100% - 130px);background:rgba(255,255,255,0.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(0,0,0,.06);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.1);display:flex;flex-direction:column;overflow-y:auto;padding:14px;z-index:30;color:#1f2d3d}
+#map-summary.collapsed{display:none}
+#map-summary .sum-head{flex:0 0 auto;padding:0 0 8px;font-size:13px;font-weight:700;border-bottom:1px solid rgba(0,0,0,.07);margin-bottom:10px;color:#1f2d3d}
+.panel-status{font-size:10.5px;color:#5a6675;background:#f4f7fb;border:1px solid #e3eaf3;border-radius:6px;padding:5px 9px;margin-bottom:10px;line-height:1.5}
+section[data-summary-group]{margin-bottom:14px}
+section[data-summary-group]:last-child{margin-bottom:2px}
+section[data-summary-group] h3{font-size:12px;color:#5a6675;margin-bottom:8px;font-weight:700;letter-spacing:.3px}
+/* 胶囊开关（带图标语义） */
+.layer-toggle{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:6px 0;cursor:pointer;color:#1f2d3d;user-select:none;padding:4px 6px;border-radius:6px;transition:background .15s}
+.layer-toggle:hover{background:#f5f5f5}
+.layer-toggle input{position:absolute;opacity:0;width:0;height:0}
+.layer-toggle .pill{flex-shrink:0;width:34px;height:19px;border-radius:10px;background:#d4d9e0;position:relative;transition:background .18s}
+.layer-toggle .pill::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s}
+.layer-toggle input:checked + .pill{background:#1E88E5}
+.layer-toggle input:checked + .pill::after{transform:translateX(15px)}
+.layer-toggle input:focus-visible + .pill{outline:2px solid #1E88E5;outline-offset:2px}
+.layer-count{font-size:10px;color:#8a94a3;margin-left:48px;line-height:1.4}
+/* 横向网格图例 */
+.lgd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 8px;margin:8px 0 4px}
+.lgd-cell{text-align:center}
+.lgd-cell i{display:block;height:14px;border-radius:3px;border:1px solid #ddd}
+.lgd-cell span{display:block;font-size:12px;color:#5a6675;margin-top:3px;line-height:1.25;white-space:nowrap;transform:scale(.86);transform-origin:center}
+.lgd-row{display:flex;align-items:center;gap:7px;font-size:11px;margin:4px 0;color:#3c4858;line-height:1.45}
+.lgd-row i{width:18px;height:12px;border-radius:3px;border:1px solid #ddd;flex-shrink:0}
+.lgd-note{font-size:10px;color:#8a94a3;margin-top:6px;line-height:1.55}
+/* 官方式信息卡片（灰底圆角） */
+.info-cards{display:flex;gap:6px;margin-top:8px}
+.info-card{flex:1;background:#f5f6f8;border-radius:8px;padding:8px 6px;text-align:center}
+.info-card .v{font-size:14.5px;font-weight:700;color:#1f2d3d;line-height:1.2}
+.info-card .k{font-size:9.5px;color:#8a94a3;margin-top:3px;line-height:1.35}
+/* 业务策略滑块 */
+.slider-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.slider-head label{font-size:12px;font-weight:600;color:#3c4858}
+.slider-head .val{font-size:13px;font-weight:700;color:#1E88E5}
+#budget-slider{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:linear-gradient(to right,#1E88E5 0%,#1E88E5 var(--pct,100%),#4a5568 var(--pct,100%),#4a5568 100%);outline:none;cursor:pointer}
+#budget-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #1E88E5;box-shadow:0 1px 5px rgba(0,0,0,.28);cursor:grab;transition:transform .12s}
+#budget-slider::-webkit-slider-thumb:hover{transform:scale(1.12)}
+#budget-slider::-webkit-slider-thumb:active{cursor:grabbing}
+#budget-slider::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #1E88E5;box-shadow:0 1px 5px rgba(0,0,0,.28);cursor:grab}
+#budget-slider::-moz-range-track{height:5px;border-radius:3px;background:#4a5568}
+#budget-slider::-moz-range-progress{height:5px;border-radius:3px;background:#1E88E5}
+#budget-readout{font-size:11.5px;color:#3c4858;margin-top:8px;line-height:1.5}
+#budget-readout b{color:#1E88E5;font-weight:700}
+.biz-disclaimer{font-size:10px;color:#8a94a3;line-height:1.6;margin-top:10px;padding-top:8px;border-top:1px dashed #e3e7ee}
+#hover-tip{position:absolute;display:none;pointer-events:none;background:rgba(31,45,61,.92);color:#fff;font-size:11px;line-height:1.6;padding:6px 10px;border-radius:6px;box-shadow:0 3px 10px rgba(0,0,0,.25);z-index:45;white-space:nowrap;transform:translate(-50%,-100%);margin-top:-12px}
+#hover-tip::after{content:"";position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);border:5px solid transparent;border-top-color:rgba(31,45,61,.92);border-bottom:none}
+#hover-tip b{color:#8ec9ff}
+#budget-hint{font-size:10.5px;color:#1E88E5;background:#eaf3fc;border-radius:6px;padding:4px 8px;display:none;margin-top:6px;line-height:1.5}
+/* 面板开合按钮 */
+button[data-map-summary-toggle]{position:absolute;top:20px;right:352px;z-index:31;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);color:#3c4858;border:1px solid rgba(0,0,0,.08);border-radius:8px;padding:6px 11px;font-size:11.5px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.1);transition:background .15s}
+button[data-map-summary-toggle]:hover{background:#f5f5f5}
+button[data-map-summary-toggle].shifted{right:20px}
+/* 底部口径声明（右图区内） */
+#data-statement{position:absolute;left:0;right:0;bottom:0;padding:4px 12px;font-size:10px;color:#8a94a3;background:rgba(255,255,255,.92);border-top:1px solid rgba(0,0,0,.06);z-index:29;text-align:center}
+/* 加载与错误 */
+#loading{position:absolute;inset:0;background:var(--html-theme-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:60}
+#loading .spin{width:34px;height:34px;border:3px solid var(--html-theme-border);border-top-color:#1E88E5;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#loading p{font-size:13px;color:var(--html-theme-muted)}
+#error-box{position:absolute;top:14px;left:50%;transform:translateX(-50%);max-width:70%;background:#fff;border:1px solid #d7301f;color:#1f2d3d;border-radius:8px;padding:10px 16px;font-size:12.5px;z-index:70;display:none}
+/* popup */
+.gap-card{font-size:12.5px;line-height:1.7;min-width:200px;font-family:inherit}
+.gap-card h4{font-size:13px;margin-bottom:4px}
+.gap-card .row{display:flex;justify-content:space-between;gap:14px}
+.gap-card .row b{font-weight:700}
+.gap-card .foot{font-size:10.5px;color:#888;margin-top:5px;border-top:1px dashed #ddd;padding-top:4px}
+/* 窄屏：左栏折叠为顶部条+抽屉，地图仍为主体 */
+@media(max-width:860px){
+  #app{flex-direction:column}
+  #left-brain{flex:0 0 auto;max-width:none;min-width:0;max-height:34dvh;border-right:none;border-bottom:1px solid #e8eaee}
+  #left-brain .lb-foot{display:none}
+  #left-brain .lb-head{padding:10px 14px 8px}
+  #map-summary{top:12px;right:12px;width:min(320px,calc(100% - 24px));max-height:calc(100% - 90px)}
+  button[data-map-summary-toggle]{top:12px;right:auto;left:56px}
+  button[data-map-summary-toggle].shifted{right:auto;left:56px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="left-brain">
+    <div class="lb-head">
+      <h1>洪城消费罗盘</h1>
+      <div class="cal">南昌市消费热力标注 · 500m 网格 · 真实价格锚点 877 家 · 数据基线 2026-11-30<br>POI 记录数口径，未逐条主体归一；GCJ-02 坐标系；T-2 时效</div>
+    </div>
+    <div class="lb-body">
+      <h2>商圈分析报告 · 点击卡片定位地图</h2>
+      <div class="rpt-block">
+        <p><b>命题</b>：同一座南昌，奶茶 3 元与火锅人均 120 元并存（相差 40 倍）。本页以 500m 网格把"哪里消费便宜、哪里贵"译为浅色→深色地图语言，并测算平价供给缺口。</p>
+        <p><b>数据与口径</b>：全市 12.49 万条消费场所记录（3,977 网格）；9 品牌 938 家门店核验真实人均价，878 家有价（3–120 元），877 家落格渲染。记录数口径、GCJ-02、T-2 时效，价格档位为"锚点校准＋档位外推"，推断不冒充真值。</p>
+        <p><b>结构发现</b>：真实样本 L1+L2 平价档占 73.0%，南昌连锁消费平价主导；Top 5% 网格承载全市 41.9% 消费场所，消费高度向核心商圈集聚。</p>
+      </div>
+      <div class="biz-card active" id="biz-card-0" role="button" tabindex="0" aria-label="定位八一广场商圈">
+        <div class="bc-title"><b>八一广场</b><span class="rank">老城核心</span></div>
+        <div class="bc-tags">
+          <span class="bc-tag">消费记录<b>3,120</b></span>
+          <span class="bc-tag hot">供给强度<b>1.50</b></span>
+          <span class="bc-tag">餐饮<b>1,264</b></span>
+        </div>
+        <span class="bc-verdict">总量最大、供给偏紧</span>
+        <div class="bc-extra">购物 1,760 · 娱乐+影院 96</div>
+      </div>
+      <div class="biz-card" id="biz-card-1" role="button" tabindex="0" aria-label="定位红谷滩万达商圈">
+        <div class="bc-title"><b>红谷滩万达</b><span class="rank">新城 CBD</span></div>
+        <div class="bc-tags">
+          <span class="bc-tag">消费记录<b>2,547</b></span>
+          <span class="bc-tag hot">供给强度<b>2.03</b></span>
+          <span class="bc-tag">餐饮<b>1,234</b></span>
+        </div>
+        <span class="bc-verdict">供给最饱和、夜经济强</span>
+        <div class="bc-extra">购物 1,134 · 娱乐+影院 179</div>
+      </div>
+      <div class="biz-card" id="biz-card-2" role="button" tabindex="0" aria-label="定位南昌万象城商圈">
+        <div class="bc-title"><b>南昌万象城</b><span class="rank">新兴商圈</span></div>
+        <div class="bc-tags">
+          <span class="bc-tag">消费记录<b>1,211</b></span>
+          <span class="bc-tag hot">供给强度<b>1.48</b></span>
+          <span class="bc-tag">餐饮<b>541</b></span>
+        </div>
+        <span class="bc-verdict">供给最紧、体量尚小</span>
+        <div class="bc-extra">购物 616 · 娱乐+影院 54</div>
+      </div>
+    </div>
+    <div class="lb-foot">
+      <div class="rec-title">推荐结论</div>
+      <div class="rec">推荐：平价新店优先考察八一广场商圈。依据：需求体量最大（3,120 条，约为万象城 2.6 倍）而供给强度 1.50 明显低于红谷滩万达 2.03，"需求大×供给紧"组合最优；万象城列第二梯队观察。</div>
+      <div class="foot-note">商圈按网格中心距 1km 近似；供给强度 = 蜜雪+瑞幸门店数/百条餐饮记录</div>
+    </div>
+  </aside>
+  <main data-map-workspace>
+    <div id="map" data-map-primary></div>
+    <aside id="map-summary" data-map-summary data-map-persistent-info>
+      <div class="sum-head" id="sum-head">空间智能工作台 · 控制面板</div>
+      <div class="panel-status" id="panel-status" role="status">正在加载地图与业务数据…</div>
+      <section data-summary-group="data-layers">
+        <h3>数据图层</h3>
+        <label class="layer-toggle"><input type="checkbox" id="toggle-price" checked aria-checked="true"><span class="pill" aria-hidden="true"></span>价格气泡点阵（500m 格中心）</label>
+        <div class="layer-count" id="price-count">初始化中</div>
+        <div data-summary-item data-info-key="legend:price-tiers" data-map-legend>
+          <div class="lgd-grid">
+            <div class="lgd-cell"><i style="background:#bae4bc;border-radius:50%"></i><span>L1 &lt;10</span></div>
+            <div class="lgd-cell"><i style="background:#99d8c9;border-radius:50%"></i><span>L2 10–20</span></div>
+            <div class="lgd-cell"><i style="background:#7bccc4;border-radius:50%"></i><span>L3 20–40</span></div>
+            <div class="lgd-cell"><i style="background:#43a2ca;border-radius:50%"></i><span>L4 40–80</span></div>
+            <div class="lgd-cell"><i style="background:#0868ac;border-radius:50%"></i><span>L5 ≥80</span></div>
+          </div>
+          <div class="lgd-row" style="margin-top:4px"><span style="display:inline-flex;align-items:center;gap:3px;flex-shrink:0"><i style="width:8px;height:8px;border-radius:50%;background:#7bccc4;border:none"></i><i style="width:14px;height:14px;border-radius:50%;background:#7bccc4;border:none"></i></span>气泡大小 = 格内餐饮记录数（5–15px）；颜色 = 中位价档位，透明度 0.75；仅渲染餐饮记录 ≥3 条的核心网格（429/438 格）</div>
+          <div class="lgd-note">单位：元/人。锚点校准＋档位外推，置信度分级；真实价样本 878 家，覆盖约 1%。本层仅渲染含已核验价格门店的网格（438 格，877 家落格，1 家坐标未匹配）；L5 档当前无网格。无价 POI 不参与中位计算，空格透明。</div>
+        </div>
+      </section>
+      <section data-summary-group="output-results">
+        <h3>缺口测算</h3>
+        <label class="layer-toggle"><input type="checkbox" id="toggle-gap-a" checked aria-checked="true"><span class="pill" aria-hidden="true"></span>A 类缺口红点（61）</label>
+        <div class="layer-count" id="gap-a-count">初始化中</div>
+        <div data-summary-item data-info-key="legend:gap-a" data-map-legend>
+          <div class="lgd-row"><i style="background:#d7301f;border-radius:50%;width:12px;height:12px;border:1.5px solid #fff;box-shadow:0 0 6px rgba(215,48,31,.6)"></i>高需求低供给红点：餐饮≥50 且供给强度&lt;0.71 家/百条（点击查看测算）</div>
+        </div>
+        <label class="layer-toggle"><input type="checkbox" id="toggle-gap-b" aria-checked="false"><span class="pill" aria-hidden="true"></span>B 类盲区格（319）</label>
+        <div class="layer-count" id="gap-b-count">初始化中</div>
+        <div data-summary-item data-info-key="legend:gap-b" data-map-legend>
+          <div class="lgd-row"><i style="background:transparent;border:2px dashed #f16913"></i>零平价供给：供给=0 且餐饮≥20</div>
+        </div>
+        <div data-summary-item data-info-key="output:gap-metrics">
+          <div class="info-cards">
+            <div class="info-card"><div class="v">1.42</div><div class="k">供给基准<br>家/百条</div></div>
+            <div class="info-card"><div class="v">≈65</div><div class="k">理论缺口<br>家</div></div>
+            <div class="info-card"><div class="v">319</div><div class="k">零供给网格<br>格</div></div>
+          </div>
+        </div>
+      </section>
+      <section data-summary-group="business-strategy">
+        <h3>业务策略（动态测算）</h3>
+        <div data-summary-item data-info-key="strategy:budget-filter">
+          <div class="slider-head"><label for="budget-slider">预算筛选</label><span class="val" id="budget-val">预算 ≤ 200 元</span></div>
+          <input type="range" id="budget-slider" min="5" max="200" step="5" value="200" aria-label="预算上限（元）">
+          <div id="budget-readout">当前可见网格平价覆盖率：<b>100%</b></div>
+          <div id="budget-hint">L1+L2 浅色区：南昌连锁消费平价主导，L1+L2 占 73.0%</div>
+          <div class="biz-disclaimer">基于 878 个核验锚点外推，非全量精准；缺口为供给侧代理测算，仅供线下核查参考。</div>
+        </div>
+      </section>
+    </aside>
+    <button type="button" data-map-summary-toggle aria-controls="map-summary" aria-expanded="true" id="summary-toggle">收起面板</button>
+    <div id="hover-tip" role="tooltip" aria-hidden="true"></div>
+    <div id="data-statement">POI 记录数口径，未逐条主体归一；GCJ-02 坐标系；T-2 时效</div>
+    <div id="loading"><div class="spin"></div><p id="loading-text">正在加载地图与业务图层…</p></div>
+    <div id="error-box" role="alert"></div>
+  </main>
+</div>
+
+<script>
+// Inline before requesting the SDK. Does not create maps or relax iframe isolation.
+function createMapStartup({ mask, status, timeoutMs = 25000 }) {
+  if (!mask || !status) throw new Error('地图加载状态容器不存在');
+  let phase = 'loading';
+  const timer = setTimeout(() => fail(new Error('地图初始化超时，请检查网络后重试。')), timeoutMs);
+  mask.dataset.state = phase;
+  mask.setAttribute('role', 'status');
+  status.textContent = '正在加载地图与业务数据…';
+
+  function fail(error) {
+    if (phase === 'failed' || phase === 'disposed') return;
+    phase = 'failed';
+    clearTimeout(timer);
+    const message = String(error && error.message ? error.message : error)
+      .replace(/https?:\/\/[^\s]+/gi, '[资源地址已隐藏]')
+      .replace(/((?:key|skey|token|securityJsCode)\s*[:=]\s*)[^\s,;&]+/gi, '$1[已隐藏]')
+      .slice(0, 300);
+    const text = document.createElement('div');
+    text.textContent = '地图初始化失败：' + message;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'btn';
+    retry.textContent = '重新加载';
+    retry.addEventListener('click', () => location.reload());
+    mask.replaceChildren(text, retry);
+    mask.dataset.state = phase;
+    mask.style.display = 'flex';
+    mask.setAttribute('role', 'alert');
+    status.textContent = '地图加载失败；已取得的数据保留，请重试。';
+  }
+
+  return {
+    fail,
+    isFailed: () => phase === 'failed' || phase === 'disposed',
+    ready(message) {
+      if (phase !== 'loading') return;
+      phase = 'ready';
+      clearTimeout(timer);
+      mask.dataset.state = phase;
+      mask.style.display = 'none';
+      status.textContent = message;
+    },
+    dispose() {
+      phase = 'disposed';
+      clearTimeout(timer);
+    },
+  };
+}
+
+// Inline after map-startup.js and create the controller BEFORE requesting SDKs.
+// Owns startup listeners only; the page still owns map/layer destruction.
+function createFrontageStartup({mask, status, timeoutMs = 25000}) {
+  const startup = createMapStartup({mask, status, timeoutMs});
+  let started = false, disposed = false, map = null;
+  let baseReady = false, businessReady = false;
+
+  function fail(error) {
+    if (!disposed) startup.fail(error);
+  }
+  function finish() {
+    if (baseReady && businessReady && !startup.isFailed()) {
+      startup.ready('地图与临街判定结果已就绪。');
+    }
+  }
+  function onComplete() { baseReady = true; finish(); }
+  function onMapError() { fail(new Error('底图或图层加载失败，请重试。')); }
+  function onError(event) {
+    if (event.error) fail(event.error);
+  }
+  function onRejection(event) {
+    fail(event.reason || new Error('页面初始化发生异步错误。'));
+  }
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    startup.dispose();
+    window.removeEventListener('error', onError);
+    window.removeEventListener('unhandledrejection', onRejection);
+    window.removeEventListener('pagehide', dispose);
+    if (map) {
+      map.off('complete', onComplete);
+      map.off('error', onMapError);
+    }
+  }
+  window.addEventListener('error', onError);
+  window.addEventListener('unhandledrejection', onRejection);
+  window.addEventListener('pagehide', dispose);
+
+  return {
+    isFailed: startup.isFailed,
+    dispose,
+    // Call once after business data is available. These callbacks are synchronous:
+    // prepareResults computes/stores the version AND renders statistics/list/export;
+    // mountLayers must throw if required layers cannot be mounted.
+    start({prepareResults, createMap, mountLayers}) {
+      if (started || disposed) return;
+      started = true;
+      try {
+        prepareResults();
+        // Even a late SDK response must preserve data without undoing a timeout.
+        if (startup.isFailed()) return;
+        map = createMap();
+        map.on('complete', onComplete);
+        map.on('error', onMapError);
+        mountLayers(map);
+        businessReady = true;
+        finish();
+      } catch (error) {
+        fail(error);
+      }
+    },
+  };
+}
+
+</script>
+<script>
+  window._AMapSecurityConfig = { securityJsCode: 'aef710a76c5a2a23b905d140ca09029c' };
+</script>
+<script src="https://webapi.amap.com/maps?v=2.0&key=3a11874aa9431f16eb5d6deb3452d721"></script>
+<script src="https://webapi.amap.com/loca?v=2.0.0&key=3a11874aa9431f16eb5d6deb3452d721"></script>
+<script>
+function createMapOverlayLayer({ map, entries, expectedCount = entries?.length,
+  visible = true, filter = () => true, onChange = () => {} }) {
+  if (!Array.isArray(entries) || !Number.isInteger(expectedCount) || expectedCount < 0
+      || entries.length !== expectedCount) {
+    throw new Error('业务图层对象数量与有效数据数量不一致');
+  }
+  if (typeof filter !== 'function' || typeof onChange !== 'function') {
+    throw new Error('业务图层筛选和状态回调必须是函数');
+  }
+  const rows = entries.map(entry => ({ ...entry, id: String(entry.id ?? '') }));
+  if (rows.some(row => !row.id.trim() || !row.overlay
+      || typeof row.overlay.getMap !== 'function')
+      || new Set(rows.map(row => row.id)).size !== rows.length
+      || new Set(rows.map(row => row.overlay)).size !== rows.length) {
+    throw new Error('业务图层需要唯一要素 ID 和独立的 JSAPI 覆盖物');
+  }
+  const group = new AMap.OverlayGroup(rows.map(row => row.overlay));
+  const defaults = { enabled: Boolean(visible), filter };
+  let state = { ...defaults };
+  let shown = new Set();
+  let disposed = false;
+  function stats() {
+    const mounted = disposed ? [] : rows.filter(row => row.overlay.getMap() === map);
+    return { total: expectedCount, mounted: mounted.length,
+      visible: mounted.filter(row => shown.has(row.id)).length,
+      enabled: !disposed && state.enabled };
+  }
+  function apply(next) {
+    if (disposed) throw new Error('业务图层已销毁');
+    if (typeof next.filter !== 'function') throw new Error('业务图层筛选必须是函数');
+    const mounted = stats().mounted;
+    if (mounted !== expectedCount) {
+      throw new Error('业务图层挂载不完整：' + mounted + '/' + expectedCount);
+    }
+    const decisions = rows.map(row => next.enabled && Boolean(next.filter(row.data)));
+    rows.forEach((row, index) => {
+      if (decisions[index]) row.overlay.show();
+      else row.overlay.hide();
+    });
+    state = next;
+    shown = new Set(rows.filter((row, index) => decisions[index]).map(row => row.id));
+    const counts = stats();
+    onChange(counts);
+    return counts;
+  }
+  try {
+    map.add(group);
+    apply(state);
+  } catch (error) {
+    map.remove(group);
+    throw error;
+  }
+  return {
+    stats,
+    setVisible(enabled) { return apply({ ...state, enabled: Boolean(enabled) }); },
+    setFilter(predicate) { return apply({ ...state, filter: predicate }); },
+    reset() { return apply({ ...defaults }); },
+    dispose() {
+      if (disposed) return;
+      map.remove(group);
+      disposed = true;
+      shown.clear();
+      onChange(stats());
+    },
+  };
+}
+</script>
+<script>
+(() => {
+'use strict';
+/* ==== 真实业务数据（来源：平台已核实查询与脚本聚合，GCJ-02；本次布局重构未改动） ==== */
+const DATA = {"grid_step":{"dlng":0.005095535999998901,"dlat":0.0045004500000018766},"price_grid":[{"lng":115.9044576,"lat":28.6764176,"median":13.0,"tier":2,"n":17,"canyin":213},{"lng":115.889171,"lat":28.6854185,"median":10.5,"tier":2,"n":4,"canyin":228},{"lng":115.8942666,"lat":28.6764176,"median":18.5,"tier":2,"n":8,"canyin":256},{"lng":115.9452219,"lat":28.5414041,"median":24.0,"tier":3,"n":2,"canyin":56},{"lng":115.9044576,"lat":28.689919,"median":22.0,"tier":3,"n":2,"canyin":42},{"lng":115.9146487,"lat":28.6719172,"median":18.0,"tier":2,"n":7,"canyin":147},{"lng":115.8382157,"lat":28.7349235,"median":20.0,"tier":3,"n":2,"canyin":27},{"lng":115.9146487,"lat":28.6314131,"median":13.0,"tier":2,"n":3,"canyin":55},{"lng":115.8484067,"lat":28.689919,"median":24.0,"tier":3,"n":7,"canyin":169},{"lng":115.8484067,"lat":28.6944194,"median":21.5,"tier":3,"n":8,"canyin":249},{"lng":115.8636933,"lat":28.689919,"median":21.5,"tier":3,"n":2,"canyin":52},{"lng":115.9197442,"lat":28.8564356,"median":33.0,"tier":3,"n":1,"canyin":2},{"lng":115.9401264,"lat":28.6719172,"median":13.0,"tier":2,"n":9,"canyin":223},{"lng":115.9401264,"lat":28.550405,"median":15.5,"tier":2,"n":4,"canyin":73},{"lng":115.9401264,"lat":28.6809181,"median":21.5,"tier":3,"n":2,"canyin":81},{"lng":115.9401264,"lat":28.6539154,"median":38.0,"tier":3,"n":1,"canyin":84},{"lng":115.8687889,"lat":28.6944194,"median":36.5,"tier":3,"n":4,"canyin":34},{"lng":115.8535023,"lat":28.6854185,"median":15.0,"tier":2,"n":19,"canyin":306},{"lng":115.8331201,"lat":28.6764176,"median":29.5,"tier":3,"n":2,"canyin":19},{"lng":116.0114639,"lat":28.6719172,"median":5.0,"tier":1,"n":1,"canyin":185},{"lng":116.2662407,"lat":28.3613861,"median":23.0,"tier":3,"n":2,"canyin":25},{"lng":115.9706996,"lat":28.6764176,"median":30.0,"tier":3,"n":3,"canyin":17},{"lng":115.9299353,"lat":28.5639064,"median":10.0,"tier":2,"n":2,"canyin":52},{"lng":115.8331201,"lat":28.7349235,"median":13.0,"tier":2,"n":5,"canyin":184},{"lng":115.8942666,"lat":28.5954095,"median":32.0,"tier":3,"n":1,"canyin":12},{"lng":115.7872603,"lat":28.7079208,"median":10.0,"tier":2,"n":2,"canyin":76},{"lng":115.8178335,"lat":28.6674167,"median":9.0,"tier":1,"n":3,"canyin":77},{"lng":115.9044576,"lat":28.6854185,"median":75.0,"tier":4,"n":2,"canyin":45},{"lng":116.2509541,"lat":28.3748875,"median":10.0,"tier":2,"n":1,"canyin":110},{"lng":115.8025469,"lat":28.7169217,"median":13.0,"tier":2,"n":1,"canyin":24},{"lng":115.8585978,"lat":28.6854185,"median":32.0,"tier":3,"n":1,"canyin":12},{"lng":115.7923558,"lat":28.6224122,"median":40.0,"tier":4,"n":6,"canyin":36},{"lng":115.9095532,"lat":28.6719172,"median":21.5,"tier":3,"n":4,"canyin":212},{"lng":115.8535023,"lat":28.6764176,"median":32.0,"tier":3,"n":2,"canyin":38},{"lng":115.7923558,"lat":28.5774077,"median":33.0,"tier":3,"n":3,"canyin":8},{"lng":115.9452219,"lat":28.6944194,"median":7.0,"tier":1,"n":1,"canyin":44},{"lng":116.021655,"lat":28.6764176,"median":29.0,"tier":3,"n":3,"canyin":63},{"lng":116.031846,"lat":28.6809181,"median":13.0,"tier":2,"n":4,"canyin":71},{"lng":115.9961773,"lat":28.6719172,"median":12.0,"tier":2,"n":4,"canyin":180},{"lng":115.8535023,"lat":28.6809181,"median":23.0,"tier":3,"n":1,"canyin":22},{"lng":115.9706996,"lat":28.7124212,"median":22.0,"tier":3,"n":7,"canyin":225},{"lng":115.7923558,"lat":28.5819082,"median":30.0,"tier":3,"n":1,"canyin":24},{"lng":115.8942666,"lat":28.5864086,"median":35.5,"tier":3,"n":4,"canyin":81},{"lng":115.8178335,"lat":28.6809181,"median":23.0,"tier":3,"n":4,"canyin":103},{"lng":115.7872603,"lat":28.5819082,"median":33.5,"tier":3,"n":2,"canyin":13},{"lng":116.2662407,"lat":28.370387,"median":10.5,"tier":2,"n":4,"canyin":88},{"lng":115.8585978,"lat":28.6314131,"median":25.5,"tier":3,"n":8,"canyin":149},{"lng":115.8382157,"lat":28.7574257,"median":11.5,"tier":2,"n":4,"canyin":138},{"lng":115.9248398,"lat":28.640414,"median":11.5,"tier":2,"n":2,"canyin":104},{"lng":115.9452219,"lat":28.7169217,"median":10.0,"tier":2,"n":1,"canyin":52},{"lng":115.8229291,"lat":28.6854185,"median":19.0,"tier":2,"n":4,"canyin":142},{"lng":115.8382157,"lat":28.6539154,"median":24.0,"tier":3,"n":5,"canyin":58},{"lng":115.7770692,"lat":28.5684068,"median":22.0,"tier":3,"n":3,"canyin":11},{"lng":115.8076424,"lat":28.7079208,"median":23.0,"tier":3,"n":1,"canyin":1},{"lng":115.7617826,"lat":28.6134113,"median":15.0,"tier":2,"n":3,"canyin":103},{"lng":115.8687889,"lat":28.6989199,"median":26.5,"tier":3,"n":4,"canyin":148},{"lng":115.9503175,"lat":28.4513951,"median":7.0,"tier":1,"n":1,"canyin":29},{"lng":115.8178335,"lat":28.6944194,"median":11.5,"tier":2,"n":2,"canyin":92},{"lng":115.8636933,"lat":28.7889289,"median":11.0,"tier":2,"n":1,"canyin":80},{"lng":116.0165594,"lat":28.6764176,"median":27.0,"tier":3,"n":1,"canyin":10},{"lng":115.8025469,"lat":28.6854185,"median":25.0,"tier":3,"n":5,"canyin":133},{"lng":115.8433112,"lat":28.7349235,"median":26.0,"tier":3,"n":5,"canyin":44},{"lng":115.9401264,"lat":28.6854185,"median":7.0,"tier":1,"n":1,"canyin":59},{"lng":115.9656041,"lat":28.6449145,"median":29.0,"tier":3,"n":3,"canyin":39},{"lng":115.5579612,"lat":28.8429343,"median":10.0,"tier":2,"n":2,"canyin":72},{"lng":115.9605085,"lat":28.6449145,"median":21.5,"tier":3,"n":4,"canyin":67},{"lng":115.8840755,"lat":28.5909091,"median":13.0,"tier":2,"n":3,"canyin":77},{"lng":115.9706996,"lat":28.689919,"median":16.5,"tier":2,"n":2,"canyin":8},{"lng":115.9248398,"lat":28.5594059,"median":19.0,"tier":2,"n":2,"canyin":23},{"lng":115.7566871,"lat":28.6089109,"median":11.5,"tier":2,"n":2,"canyin":29},{"lng":115.9910817,"lat":28.6764176,"median":13.0,"tier":2,"n":5,"canyin":134},{"lng":115.8687889,"lat":28.689919,"median":13.0,"tier":2,"n":1,"canyin":31},{"lng":115.9044576,"lat":28.6539154,"median":13.0,"tier":2,"n":9,"canyin":259},{"lng":115.8585978,"lat":28.689919,"median":13.0,"tier":2,"n":3,"canyin":55},{"lng":115.8738844,"lat":28.6674167,"median":13.0,"tier":2,"n":1,"canyin":8},{"lng":115.812738,"lat":28.6989199,"median":13.0,"tier":2,"n":3,"canyin":54},{"lng":115.7821648,"lat":28.6539154,"median":13.0,"tier":2,"n":1,"canyin":1},{"lng":115.9095532,"lat":28.6629163,"median":13.0,"tier":2,"n":1,"canyin":57},{"lng":115.9095532,"lat":28.6539154,"median":10.0,"tier":2,"n":2,"canyin":57},{"lng":115.9248398,"lat":28.6719172,"median":9.0,"tier":1,"n":1,"canyin":81},{"lng":115.7974514,"lat":28.6854185,"median":13.0,"tier":2,"n":1,"canyin":103},{"lng":115.8433112,"lat":28.7394239,"median":13.0,"tier":2,"n":1,"canyin":56},{"lng":115.9044576,"lat":28.6269127,"median":11.5,"tier":2,"n":2,"canyin":27},{"lng":116.0165594,"lat":28.6719172,"median":13.0,"tier":2,"n":5,"canyin":303},{"lng":115.8025469,"lat":28.7214221,"median":9.0,"tier":1,"n":1,"canyin":19},{"lng":115.9910817,"lat":28.6854185,"median":25.0,"tier":3,"n":1,"canyin":3},{"lng":115.9197442,"lat":28.7079208,"median":13.0,"tier":2,"n":3,"canyin":52},{"lng":115.8738844,"lat":28.7394239,"median":11.0,"tier":2,"n":1,"canyin":29},{"lng":115.8636933,"lat":28.6359136,"median":23.5,"tier":3,"n":12,"canyin":196},{"lng":115.8484067,"lat":28.6764176,"median":13.0,"tier":2,"n":1,"canyin":23},{"lng":115.9706996,"lat":28.7079208,"median":13.0,"tier":2,"n":1,"canyin":15},{"lng":115.9095532,"lat":28.6854185,"median":9.0,"tier":1,"n":2,"canyin":116},{"lng":115.889171,"lat":28.6764176,"median":13.0,"tier":2,"n":12,"canyin":258},{"lng":115.812738,"lat":28.6629163,"median":13.0,"tier":2,"n":1,"canyin":29},{"lng":115.9146487,"lat":28.8609361,"median":43.0,"tier":4,"n":2,"canyin":25},{"lng":115.8993621,"lat":28.6674167,"median":11.5,"tier":2,"n":2,"canyin":155},{"lng":115.9656041,"lat":28.6719172,"median":13.0,"tier":2,"n":1,"canyin":61},{"lng":115.8535023,"lat":28.7439244,"median":12.0,"tier":2,"n":2,"canyin":97},{"lng":115.8789799,"lat":28.5729073,"median":11.5,"tier":2,"n":2,"canyin":16},{"lng":115.8993621,"lat":28.6764176,"median":13.0,"tier":2,"n":3,"canyin":132},{"lng":116.021655,"lat":28.6854185,"median":13.0,"tier":2,"n":1,"canyin":25},{"lng":115.9452219,"lat":28.6764176,"median":7.0,"tier":1,"n":1,"canyin":18},{"lng":115.8840755,"lat":28.5864086,"median":13.0,"tier":2,"n":3,"canyin":112},{"lng":115.8687889,"lat":28.7394239,"median":10.0,"tier":2,"n":2,"canyin":41},{"lng":115.9401264,"lat":28.6674167,"median":30.0,"tier":3,"n":1,"canyin":116},{"lng":115.9503175,"lat":28.6764176,"median":9.0,"tier":1,"n":1,"canyin":132},{"lng":116.0624192,"lat":28.6719172,"median":33.0,"tier":3,"n":1,"canyin":2},{"lng":115.9961773,"lat":28.689919,"median":13.0,"tier":2,"n":1,"canyin":16},{"lng":116.1796166,"lat":28.2218722,"median":13.0,"tier":2,"n":3,"canyin":78},{"lng":115.8076424,"lat":28.6674167,"median":12.0,"tier":2,"n":2,"canyin":97},{"lng":115.7974514,"lat":28.6089109,"median":13.0,"tier":2,"n":3,"canyin":85},{"lng":115.9757951,"lat":28.7124212,"median":13.0,"tier":2,"n":1,"canyin":37},{"lng":116.031846,"lat":28.689919,"median":11.0,"tier":2,"n":2,"canyin":31},{"lng":115.8433112,"lat":28.689919,"median":13.0,"tier":2,"n":1,"canyin":42},{"lng":115.9706996,"lat":28.4288929,"median":13.0,"tier":2,"n":3,"canyin":71},{"lng":115.8229291,"lat":28.7034203,"median":29.0,"tier":3,"n":1,"canyin":17},{"lng":115.9401264,"lat":28.6584158,"median":11.5,"tier":2,"n":4,"canyin":123},{"lng":115.8687889,"lat":28.7034203,"median":24.5,"tier":3,"n":4,"canyin":43},{"lng":115.8025469,"lat":28.6944194,"median":9.0,"tier":1,"n":1,"canyin":32},{"lng":115.8178335,"lat":28.6854185,"median":9.0,"tier":1,"n":1,"canyin":26},{"lng":115.8840755,"lat":28.5774077,"median":10.0,"tier":2,"n":2,"canyin":86},{"lng":115.9248398,"lat":28.5459046,"median":10.0,"tier":2,"n":2,"canyin":84},{"lng":115.8738844,"lat":28.7484248,"median":13.0,"tier":2,"n":2,"canyin":48},{"lng":115.8789799,"lat":28.7169217,"median":10.0,"tier":2,"n":4,"canyin":112},{"lng":116.2662407,"lat":28.3658866,"median":7.5,"tier":1,"n":2,"canyin":92},{"lng":115.5783433,"lat":28.8429343,"median":9.0,"tier":1,"n":1,"canyin":70},{"lng":116.031846,"lat":28.6854185,"median":10.0,"tier":2,"n":1,"canyin":31},{"lng":115.9401264,"lat":28.6629163,"median":8.0,"tier":1,"n":1,"canyin":98},{"lng":115.8535023,"lat":28.6719172,"median":13.0,"tier":2,"n":3,"canyin":47},{"lng":116.2611451,"lat":28.3613861,"median":8.0,"tier":1,"n":1,"canyin":34},{"lng":115.889171,"lat":28.6719172,"median":13.0,"tier":2,"n":7,"canyin":413},{"lng":115.8585978,"lat":28.7349235,"median":13.0,"tier":2,"n":3,"canyin":105},{"lng":115.9605085,"lat":28.6359136,"median":8.0,"tier":1,"n":1,"canyin":57},{"lng":115.9656041,"lat":28.6944194,"median":12.0,"tier":2,"n":1,"canyin":105},{"lng":115.9656041,"lat":28.6764176,"median":11.0,"tier":2,"n":1,"canyin":58},{"lng":115.8229291,"lat":28.6809181,"median":9.0,"tier":1,"n":1,"canyin":97},{"lng":115.8636933,"lat":28.7034203,"median":28.0,"tier":3,"n":2,"canyin":72},{"lng":115.7770692,"lat":28.6674167,"median":11.0,"tier":2,"n":2,"canyin":21},{"lng":116.0165594,"lat":28.6854185,"median":24.0,"tier":3,"n":2,"canyin":38},{"lng":115.9248398,"lat":28.6539154,"median":22.0,"tier":3,"n":1,"canyin":23},{"lng":116.1082791,"lat":28.3928893,"median":32.0,"tier":3,"n":1,"canyin":1},{"lng":116.1082791,"lat":28.3883888,"median":33.0,"tier":3,"n":1,"canyin":6},{"lng":115.8585978,"lat":28.779928,"median":13.0,"tier":2,"n":1,"canyin":21},{"lng":115.812738,"lat":28.730423,"median":13.0,"tier":2,"n":1,"canyin":22},{"lng":115.9401264,"lat":28.5549055,"median":63.5,"tier":4,"n":2,"canyin":67},{"lng":115.9605085,"lat":28.6764176,"median":18.0,"tier":2,"n":7,"canyin":145},{"lng":115.746496,"lat":28.6764176,"median":18.0,"tier":2,"n":4,"canyin":33},{"lng":115.5834389,"lat":28.8429343,"median":7.0,"tier":1,"n":1,"canyin":52},{"lng":115.8993621,"lat":28.6854185,"median":7.0,"tier":1,"n":1,"canyin":46},{"lng":115.7414005,"lat":28.7034203,"median":11.5,"tier":2,"n":2,"canyin":90},{"lng":115.9197442,"lat":28.5639064,"median":7.0,"tier":1,"n":1,"canyin":9},{"lng":115.9299353,"lat":28.5279028,"median":44.0,"tier":4,"n":3,"canyin":48},{"lng":115.8993621,"lat":28.6629163,"median":7.0,"tier":1,"n":1,"canyin":127},{"lng":115.9350308,"lat":28.6809181,"median":13.0,"tier":2,"n":1,"canyin":106},{"lng":115.8942666,"lat":28.689919,"median":13.0,"tier":2,"n":1,"canyin":19},{"lng":115.8535023,"lat":28.7394239,"median":9.0,"tier":1,"n":3,"canyin":22},{"lng":115.9197442,"lat":28.6629163,"median":30.0,"tier":3,"n":3,"canyin":50},{"lng":115.9859862,"lat":28.6314131,"median":12.0,"tier":2,"n":2,"canyin":21},{"lng":115.8484067,"lat":28.6719172,"median":7.0,"tier":1,"n":1,"canyin":70},{"lng":115.889171,"lat":28.6809181,"median":7.0,"tier":1,"n":1,"canyin":164},{"lng":115.889171,"lat":28.6584158,"median":20.5,"tier":3,"n":4,"canyin":77},{"lng":115.8280246,"lat":28.6539154,"median":18.5,"tier":2,"n":2,"canyin":55},{"lng":116.2458585,"lat":28.3928893,"median":28.0,"tier":3,"n":5,"canyin":62},{"lng":115.8280246,"lat":28.6494149,"median":11.0,"tier":2,"n":2,"canyin":10},{"lng":115.9350308,"lat":28.5234023,"median":13.0,"tier":2,"n":5,"canyin":99},{"lng":115.955413,"lat":28.6944194,"median":13.5,"tier":2,"n":2,"canyin":72},{"lng":115.9706996,"lat":28.6134113,"median":10.0,"tier":2,"n":2,"canyin":66},{"lng":116.0267505,"lat":28.6809181,"median":21.0,"tier":3,"n":2,"canyin":62},{"lng":115.8585978,"lat":28.5909091,"median":11.0,"tier":2,"n":1,"canyin":4},{"lng":115.8738844,"lat":28.7079208,"median":13.0,"tier":2,"n":3,"canyin":43},{"lng":115.955413,"lat":28.6449145,"median":21.5,"tier":3,"n":6,"canyin":158},{"lng":115.9299353,"lat":28.5594059,"median":27.0,"tier":3,"n":1,"canyin":19},{"lng":115.9248398,"lat":28.5774077,"median":10.0,"tier":2,"n":2,"canyin":58},{"lng":115.9910817,"lat":28.6539154,"median":16.0,"tier":2,"n":2,"canyin":44},{"lng":115.8331201,"lat":28.7439244,"median":21.0,"tier":3,"n":5,"canyin":101},{"lng":115.9961773,"lat":28.6269127,"median":7.0,"tier":1,"n":1,"canyin":41},{"lng":115.955413,"lat":28.6359136,"median":7.0,"tier":1,"n":1,"canyin":56},{"lng":115.8535023,"lat":28.689919,"median":13.0,"tier":2,"n":2,"canyin":122},{"lng":115.5732478,"lat":28.8474347,"median":26.0,"tier":3,"n":4,"canyin":100},{"lng":115.9859862,"lat":28.7124212,"median":15.5,"tier":2,"n":2,"canyin":55},{"lng":116.021655,"lat":28.6719172,"median":9.0,"tier":1,"n":3,"canyin":185},{"lng":115.8484067,"lat":28.6539154,"median":23.0,"tier":3,"n":6,"canyin":180},{"lng":115.9197442,"lat":28.6539154,"median":13.0,"tier":2,"n":1,"canyin":37},{"lng":115.9044576,"lat":28.6944194,"median":46.0,"tier":4,"n":1,"canyin":17},{"lng":115.8331201,"lat":28.6719172,"median":13.0,"tier":2,"n":2,"canyin":56},{"lng":115.9350308,"lat":28.5594059,"median":7.0,"tier":1,"n":1,"canyin":15},{"lng":115.9401264,"lat":28.5414041,"median":10.0,"tier":2,"n":2,"canyin":164},{"lng":115.8840755,"lat":28.6764176,"median":13.0,"tier":2,"n":3,"canyin":163},{"lng":115.8738844,"lat":28.5819082,"median":8.0,"tier":1,"n":2,"canyin":74},{"lng":116.0165594,"lat":28.6809181,"median":10.0,"tier":2,"n":1,"canyin":37},{"lng":116.2458585,"lat":28.370387,"median":8.0,"tier":1,"n":1,"canyin":30},{"lng":115.9248398,"lat":28.6764176,"median":12.0,"tier":2,"n":2,"canyin":45},{"lng":115.9605085,"lat":28.689919,"median":13.0,"tier":2,"n":1,"canyin":8},{"lng":115.955413,"lat":28.6674167,"median":7.0,"tier":1,"n":1,"canyin":49},{"lng":115.7719737,"lat":28.6494149,"median":41.0,"tier":4,"n":5,"canyin":36},{"lng":115.7414005,"lat":28.689919,"median":30.0,"tier":3,"n":4,"canyin":44},{"lng":115.9146487,"lat":28.6854185,"median":27.0,"tier":3,"n":5,"canyin":89},{"lng":115.7414005,"lat":28.6314131,"median":7.0,"tier":1,"n":1,"canyin":86},{"lng":115.7872603,"lat":28.7034203,"median":11.0,"tier":2,"n":2,"canyin":79},{"lng":115.8484067,"lat":28.6854185,"median":13.0,"tier":2,"n":3,"canyin":114},{"lng":115.8738844,"lat":28.5909091,"median":15.0,"tier":2,"n":3,"canyin":100},{"lng":115.9248398,"lat":28.6809181,"median":7.0,"tier":1,"n":1,"canyin":48},{"lng":115.9044576,"lat":28.6134113,"median":10.0,"tier":2,"n":2,"canyin":53},{"lng":115.8993621,"lat":28.6584158,"median":11.5,"tier":2,"n":2,"canyin":127},{"lng":115.8789799,"lat":28.6494149,"median":7.0,"tier":1,"n":1,"canyin":103},{"lng":115.812738,"lat":28.59991,"median":13.0,"tier":2,"n":1,"canyin":43},{"lng":115.8433112,"lat":28.6854185,"median":13.0,"tier":2,"n":3,"canyin":112},{"lng":115.8280246,"lat":28.7214221,"median":13.0,"tier":2,"n":1,"canyin":5},{"lng":115.8433112,"lat":28.6044104,"median":13.0,"tier":2,"n":1,"canyin":92},{"lng":115.9605085,"lat":28.6719172,"median":13.0,"tier":2,"n":1,"canyin":27},{"lng":116.0267505,"lat":28.6944194,"median":11.0,"tier":2,"n":2,"canyin":43},{"lng":115.9146487,"lat":28.5549055,"median":18.0,"tier":2,"n":2,"canyin":26},{"lng":115.8687889,"lat":28.5684068,"median":10.5,"tier":2,"n":2,"canyin":60},{"lng":115.8636933,"lat":28.7439244,"median":7.0,"tier":1,"n":1,"canyin":43},{"lng":115.8636933,"lat":28.6224122,"median":7.0,"tier":1,"n":1,"canyin":70},{"lng":115.955413,"lat":28.5909091,"median":12.0,"tier":2,"n":2,"canyin":28},{"lng":115.9401264,"lat":28.6764176,"median":10.0,"tier":2,"n":3,"canyin":168},{"lng":115.7872603,"lat":28.6629163,"median":7.0,"tier":1,"n":1,"canyin":18},{"lng":115.9146487,"lat":28.6989199,"median":12.0,"tier":2,"n":4,"canyin":125},{"lng":115.8738844,"lat":28.6944194,"median":13.0,"tier":2,"n":1,"canyin":13},{"lng":115.8178335,"lat":28.8924392,"median":10.5,"tier":2,"n":2,"canyin":5},{"lng":115.5834389,"lat":28.8519352,"median":15.0,"tier":2,"n":3,"canyin":12},{"lng":115.8535023,"lat":28.6179118,"median":13.0,"tier":2,"n":1,"canyin":16},{"lng":115.9757951,"lat":28.640414,"median":11.0,"tier":2,"n":2,"canyin":33},{"lng":116.021655,"lat":28.6809181,"median":7.0,"tier":1,"n":1,"canyin":26},{"lng":115.8636933,"lat":28.6944194,"median":10.0,"tier":2,"n":2,"canyin":115},{"lng":115.889171,"lat":28.5684068,"median":11.5,"tier":2,"n":2,"canyin":36},{"lng":116.031846,"lat":28.6944194,"median":7.0,"tier":1,"n":1,"canyin":125},{"lng":115.8535023,"lat":28.6359136,"median":13.0,"tier":2,"n":1,"canyin":34},{"lng":115.8993621,"lat":28.6719172,"median":11.5,"tier":2,"n":2,"canyin":238},{"lng":115.8789799,"lat":28.6989199,"median":13.0,"tier":2,"n":1,"canyin":12},{"lng":115.8229291,"lat":28.7169217,"median":10.0,"tier":2,"n":2,"canyin":35},{"lng":115.7974514,"lat":28.6584158,"median":13.0,"tier":2,"n":3,"canyin":48},{"lng":115.9401264,"lat":28.6944194,"median":32.0,"tier":3,"n":3,"canyin":26},{"lng":115.8535023,"lat":28.6944194,"median":13.0,"tier":2,"n":1,"canyin":37},{"lng":115.9605085,"lat":28.6944194,"median":15.5,"tier":2,"n":2,"canyin":51},{"lng":115.9961773,"lat":28.6764176,"median":13.0,"tier":2,"n":3,"canyin":92},{"lng":115.7923558,"lat":28.5729073,"median":11.5,"tier":2,"n":2,"canyin":58},{"lng":115.8687889,"lat":28.6269127,"median":9.5,"tier":1,"n":2,"canyin":54},{"lng":116.0267505,"lat":28.7574257,"median":10.0,"tier":2,"n":1,"canyin":28},{"lng":115.8840755,"lat":28.6314131,"median":27.0,"tier":3,"n":1,"canyin":28},{"lng":115.746496,"lat":28.6314131,"median":10.0,"tier":2,"n":1,"canyin":78},{"lng":115.7872603,"lat":28.6539154,"median":10.0,"tier":2,"n":2,"canyin":47},{"lng":115.8942666,"lat":28.5819082,"median":11.5,"tier":2,"n":2,"canyin":17},{"lng":115.7312094,"lat":28.7079208,"median":7.0,"tier":1,"n":1,"canyin":26},{"lng":115.8535023,"lat":28.6269127,"median":12.5,"tier":2,"n":2,"canyin":70},{"lng":115.8229291,"lat":28.7079208,"median":13.0,"tier":2,"n":2,"canyin":65},{"lng":115.8687889,"lat":28.7484248,"median":13.0,"tier":2,"n":1,"canyin":36},{"lng":115.9044576,"lat":28.6449145,"median":11.0,"tier":2,"n":1,"canyin":35},{"lng":115.7923558,"lat":28.6269127,"median":28.0,"tier":3,"n":2,"canyin":20},{"lng":116.1082791,"lat":28.730423,"median":7.0,"tier":1,"n":1,"canyin":59},{"lng":115.8636933,"lat":28.7844284,"median":13.0,"tier":2,"n":3,"canyin":79},{"lng":115.9095532,"lat":28.5864086,"median":7.0,"tier":1,"n":1,"canyin":56},{"lng":115.8280246,"lat":28.7124212,"median":9.0,"tier":1,"n":1,"canyin":121},{"lng":115.9350308,"lat":28.6224122,"median":12.5,"tier":2,"n":2,"canyin":72},{"lng":115.5477701,"lat":28.8429343,"median":11.0,"tier":2,"n":2,"canyin":48},{"lng":116.0777058,"lat":28.6674167,"median":10.0,"tier":2,"n":2,"canyin":87},{"lng":115.8433112,"lat":28.6764176,"median":9.0,"tier":1,"n":1,"canyin":260},{"lng":115.8382157,"lat":28.7439244,"median":30.0,"tier":3,"n":1,"canyin":56},{"lng":115.8382157,"lat":28.6584158,"median":11.5,"tier":2,"n":2,"canyin":72},{"lng":115.9961773,"lat":28.7034203,"median":7.0,"tier":1,"n":1,"canyin":18},{"lng":115.9197442,"lat":28.5549055,"median":25.0,"tier":3,"n":2,"canyin":120},{"lng":115.8280246,"lat":28.7079208,"median":10.0,"tier":2,"n":2,"canyin":24},{"lng":115.8382157,"lat":28.7619262,"median":13.0,"tier":2,"n":1,"canyin":36},{"lng":115.5834389,"lat":28.8474347,"median":10.5,"tier":2,"n":2,"canyin":37},{"lng":115.9706996,"lat":28.6944194,"median":12.0,"tier":2,"n":2,"canyin":101},{"lng":115.9401264,"lat":28.5639064,"median":13.0,"tier":2,"n":1,"canyin":16},{"lng":115.9299353,"lat":28.820432,"median":13.0,"tier":2,"n":1,"canyin":5},{"lng":115.8585978,"lat":28.7844284,"median":7.0,"tier":1,"n":1,"canyin":22},{"lng":115.8433112,"lat":28.6719172,"median":13.0,"tier":2,"n":1,"canyin":96},{"lng":116.0929925,"lat":28.7529253,"median":11.5,"tier":2,"n":2,"canyin":5},{"lng":115.889171,"lat":28.6539154,"median":30.0,"tier":3,"n":1,"canyin":8},{"lng":115.8840755,"lat":28.6809181,"median":12.0,"tier":2,"n":1,"canyin":187},{"lng":115.8585978,"lat":28.6359136,"median":13.0,"tier":2,"n":1,"canyin":32},{"lng":115.955413,"lat":28.4423942,"median":10.0,"tier":2,"n":2,"canyin":102},{"lng":116.0114639,"lat":28.6764176,"median":13.0,"tier":2,"n":1,"canyin":33},{"lng":116.1184701,"lat":28.2848785,"median":10.0,"tier":2,"n":2,"canyin":35},{"lng":115.812738,"lat":28.689919,"median":7.0,"tier":1,"n":1,"canyin":83},{"lng":115.9044576,"lat":28.6314131,"median":13.0,"tier":2,"n":3,"canyin":70},{"lng":115.8076424,"lat":28.6044104,"median":7.0,"tier":1,"n":1,"canyin":69},{"lng":115.9401264,"lat":28.6269127,"median":10.0,"tier":2,"n":1,"canyin":29},{"lng":116.0878969,"lat":28.3478848,"median":10.0,"tier":2,"n":2,"canyin":52},{"lng":115.7719737,"lat":28.6224122,"median":7.0,"tier":1,"n":1,"canyin":64},{"lng":115.5732478,"lat":28.8384338,"median":17.5,"tier":2,"n":2,"canyin":13},{"lng":115.7566871,"lat":28.6134113,"median":10.0,"tier":2,"n":1,"canyin":67},{"lng":115.8942666,"lat":28.6494149,"median":15.0,"tier":2,"n":2,"canyin":37},{"lng":116.0165594,"lat":28.5189019,"median":7.0,"tier":1,"n":1,"canyin":28},{"lng":115.8484067,"lat":28.7529253,"median":7.0,"tier":1,"n":1,"canyin":12},{"lng":115.8229291,"lat":28.6674167,"median":13.0,"tier":2,"n":1,"canyin":1},{"lng":116.2764318,"lat":28.6134113,"median":13.0,"tier":2,"n":1,"canyin":19},{"lng":115.9503175,"lat":28.689919,"median":13.0,"tier":2,"n":1,"canyin":20},{"lng":115.8484067,"lat":28.6089109,"median":13.0,"tier":2,"n":1,"canyin":24},{"lng":115.9757951,"lat":28.6494149,"median":12.0,"tier":2,"n":1,"canyin":12},{"lng":115.8382157,"lat":28.5684068,"median":7.0,"tier":1,"n":1,"canyin":38},{"lng":115.889171,"lat":28.6674167,"median":10.0,"tier":2,"n":1,"canyin":100},{"lng":115.7210183,"lat":28.6989199,"median":7.0,"tier":1,"n":1,"canyin":20},{"lng":115.7770692,"lat":28.5729073,"median":30.0,"tier":3,"n":1,"canyin":22},{"lng":115.9503175,"lat":28.4558956,"median":13.0,"tier":2,"n":1,"canyin":16},{"lng":115.6242032,"lat":28.5549055,"median":9.0,"tier":1,"n":1,"canyin":28},{"lng":115.8840755,"lat":28.6854185,"median":13.0,"tier":2,"n":1,"canyin":266},{"lng":115.812738,"lat":28.7079208,"median":7.0,"tier":1,"n":1,"canyin":23},{"lng":115.889171,"lat":28.5954095,"median":12.0,"tier":2,"n":2,"canyin":18},{"lng":115.7006362,"lat":28.6629163,"median":13.0,"tier":2,"n":3,"canyin":73},{"lng":115.9452219,"lat":28.6044104,"median":11.5,"tier":2,"n":2,"canyin":74},{"lng":115.5681523,"lat":28.8429343,"median":9.0,"tier":1,"n":1,"canyin":66},{"lng":115.8025469,"lat":28.640414,"median":13.0,"tier":2,"n":1,"canyin":30},{"lng":116.0369416,"lat":28.6719172,"median":24.0,"tier":3,"n":2,"canyin":19},{"lng":115.8993621,"lat":28.6809181,"median":13.0,"tier":2,"n":1,"canyin":82},{"lng":115.9605085,"lat":28.4783978,"median":12.0,"tier":2,"n":2,"canyin":30},{"lng":115.9401264,"lat":28.6494149,"median":11.0,"tier":2,"n":1,"canyin":67},{"lng":115.812738,"lat":28.6179118,"median":10.0,"tier":2,"n":2,"canyin":58},{"lng":115.8738844,"lat":28.6179118,"median":21.0,"tier":3,"n":2,"canyin":57},{"lng":115.7821648,"lat":28.6269127,"median":7.0,"tier":1,"n":1,"canyin":50},{"lng":115.8535023,"lat":28.7754275,"median":10.0,"tier":2,"n":1,"canyin":29},{"lng":115.9910817,"lat":28.6719172,"median":14.0,"tier":2,"n":1,"canyin":81},{"lng":115.9706996,"lat":28.7214221,"median":12.0,"tier":2,"n":2,"canyin":27},{"lng":115.9299353,"lat":28.6629163,"median":10.0,"tier":2,"n":1,"canyin":103},{"lng":115.8942666,"lat":28.6584158,"median":11.0,"tier":2,"n":2,"canyin":62},{"lng":115.9299353,"lat":28.5369037,"median":10.0,"tier":2,"n":2,"canyin":78},{"lng":115.9605085,"lat":28.4468947,"median":13.0,"tier":2,"n":1,"canyin":18},{"lng":116.2764318,"lat":28.6089109,"median":7.0,"tier":1,"n":1,"canyin":44},{"lng":115.8942666,"lat":28.5774077,"median":13.0,"tier":2,"n":1,"canyin":5},{"lng":115.955413,"lat":28.4468947,"median":7.0,"tier":1,"n":1,"canyin":22},{"lng":115.9452219,"lat":28.6629163,"median":12.0,"tier":2,"n":2,"canyin":67},{"lng":115.9044576,"lat":28.7259226,"median":10.0,"tier":2,"n":1,"canyin":32},{"lng":115.8076424,"lat":28.7214221,"median":10.5,"tier":2,"n":2,"canyin":109},{"lng":116.0012728,"lat":28.6989199,"median":7.0,"tier":1,"n":1,"canyin":5},{"lng":115.8178335,"lat":28.730423,"median":13.0,"tier":2,"n":3,"canyin":83},{"lng":115.7872603,"lat":28.6314131,"median":7.0,"tier":1,"n":1,"canyin":83},{"lng":115.955413,"lat":28.7439244,"median":7.0,"tier":1,"n":1,"canyin":34},{"lng":115.8433112,"lat":28.5909091,"median":8.5,"tier":1,"n":2,"canyin":109},{"lng":115.7923558,"lat":28.6089109,"median":13.0,"tier":2,"n":1,"canyin":28},{"lng":115.955413,"lat":28.6809181,"median":13.0,"tier":2,"n":1,"canyin":34},{"lng":115.9910817,"lat":28.6674167,"median":8.0,"tier":1,"n":1,"canyin":63},{"lng":115.9452219,"lat":28.6809181,"median":13.0,"tier":2,"n":1,"canyin":85},{"lng":115.9401264,"lat":28.689919,"median":11.0,"tier":2,"n":2,"canyin":56},{"lng":115.8535023,"lat":28.6044104,"median":7.0,"tier":1,"n":1,"canyin":21},{"lng":115.8280246,"lat":28.7169217,"median":13.0,"tier":2,"n":1,"canyin":26},{"lng":115.9452219,"lat":28.6674167,"median":13.0,"tier":2,"n":1,"canyin":56},{"lng":115.8280246,"lat":28.6584158,"median":13.0,"tier":2,"n":1,"canyin":18},{"lng":115.7923558,"lat":28.6449145,"median":15.0,"tier":2,"n":1,"canyin":40},{"lng":115.5477701,"lat":28.8384338,"median":26.0,"tier":3,"n":1,"canyin":35},{"lng":116.2560496,"lat":28.3748875,"median":13.0,"tier":2,"n":1,"canyin":53},{"lng":115.9401264,"lat":28.640414,"median":18.0,"tier":2,"n":3,"canyin":29},{"lng":115.8280246,"lat":28.6809181,"median":7.0,"tier":1,"n":1,"canyin":38},{"lng":115.8331201,"lat":28.6989199,"median":10.0,"tier":2,"n":1,"canyin":40},{"lng":115.9401264,"lat":28.8519352,"median":10.0,"tier":2,"n":1,"canyin":18},{"lng":115.8382157,"lat":28.9374437,"median":22.0,"tier":3,"n":2,"canyin":24},{"lng":115.955413,"lat":28.4513951,"median":9.0,"tier":1,"n":1,"canyin":19},{"lng":115.7414005,"lat":28.6809181,"median":7.0,"tier":1,"n":1,"canyin":17},{"lng":115.9095532,"lat":28.5684068,"median":7.0,"tier":1,"n":1,"canyin":30},{"lng":115.8535023,"lat":28.6314131,"median":8.0,"tier":1,"n":1,"canyin":55},{"lng":115.9248398,"lat":28.6449145,"median":7.0,"tier":1,"n":1,"canyin":49},{"lng":115.8280246,"lat":28.7574257,"median":8.5,"tier":1,"n":2,"canyin":25},{"lng":115.9605085,"lat":28.640414,"median":13.0,"tier":2,"n":1,"canyin":127},{"lng":115.8076424,"lat":28.6764176,"median":10.0,"tier":2,"n":2,"canyin":30},{"lng":115.8331201,"lat":28.7079208,"median":13.0,"tier":2,"n":2,"canyin":5},{"lng":115.9961773,"lat":28.6674167,"median":10.0,"tier":2,"n":1,"canyin":78},{"lng":115.8331201,"lat":28.9374437,"median":9.0,"tier":1,"n":1,"canyin":37},{"lng":115.9197442,"lat":28.8609361,"median":24.0,"tier":3,"n":1,"canyin":7},{"lng":115.9146487,"lat":28.5684068,"median":13.0,"tier":2,"n":3,"canyin":43},{"lng":115.8076424,"lat":28.6629163,"median":10.0,"tier":2,"n":1,"canyin":19},{"lng":115.7872603,"lat":28.6269127,"median":16.0,"tier":2,"n":1,"canyin":100},{"lng":115.7719737,"lat":28.6269127,"median":13.0,"tier":2,"n":1,"canyin":28},{"lng":116.2560496,"lat":28.3658866,"median":11.0,"tier":2,"n":2,"canyin":29},{"lng":115.8382157,"lat":28.6764176,"median":13.0,"tier":2,"n":1,"canyin":149},{"lng":115.9605085,"lat":28.7439244,"median":17.0,"tier":2,"n":1,"canyin":32},{"lng":115.8178335,"lat":28.6719172,"median":17.0,"tier":2,"n":1,"canyin":8},{"lng":115.8636933,"lat":28.7394239,"median":7.0,"tier":1,"n":1,"canyin":26},{"lng":115.9299353,"lat":28.4918992,"median":10.0,"tier":2,"n":1,"canyin":1},{"lng":115.9605085,"lat":28.6809181,"median":13.0,"tier":2,"n":1,"canyin":36},{"lng":115.9503175,"lat":28.6809181,"median":18.0,"tier":2,"n":1,"canyin":23},{"lng":115.9044576,"lat":28.6674167,"median":13.0,"tier":2,"n":1,"canyin":72},{"lng":115.9146487,"lat":28.5729073,"median":10.0,"tier":2,"n":2,"canyin":26},{"lng":115.8025469,"lat":28.5549055,"median":8.0,"tier":1,"n":1,"canyin":26},{"lng":116.0878969,"lat":28.7439244,"median":10.0,"tier":2,"n":1,"canyin":77},{"lng":115.8840755,"lat":28.6629163,"median":13.0,"tier":2,"n":1,"canyin":76},{"lng":115.8484067,"lat":28.8564356,"median":10.0,"tier":2,"n":2,"canyin":30},{"lng":115.7363049,"lat":28.6044104,"median":7.0,"tier":1,"n":2,"canyin":20},{"lng":115.8840755,"lat":28.6719172,"median":7.0,"tier":1,"n":1,"canyin":84},{"lng":115.8382157,"lat":28.5729073,"median":7.0,"tier":1,"n":1,"canyin":22},{"lng":115.746496,"lat":28.6179118,"median":9.0,"tier":1,"n":1,"canyin":28},{"lng":115.8229291,"lat":28.6989199,"median":10.0,"tier":2,"n":1,"canyin":34},{"lng":116.2560496,"lat":28.3568857,"median":13.0,"tier":2,"n":1,"canyin":43},{"lng":115.8229291,"lat":28.689919,"median":7.0,"tier":1,"n":1,"canyin":50},{"lng":115.8636933,"lat":28.59991,"median":7.0,"tier":1,"n":1,"canyin":47},{"lng":115.8636933,"lat":28.6854185,"median":13.0,"tier":2,"n":1,"canyin":5},{"lng":115.8178335,"lat":28.6989199,"median":10.0,"tier":2,"n":1,"canyin":61},{"lng":115.7414005,"lat":28.6269127,"median":13.0,"tier":2,"n":1,"canyin":62},{"lng":115.9146487,"lat":28.6044104,"median":10.0,"tier":2,"n":1,"canyin":15},{"lng":115.8585978,"lat":28.7484248,"median":13.0,"tier":2,"n":1,"canyin":7},{"lng":115.8535023,"lat":28.7484248,"median":7.0,"tier":1,"n":1,"canyin":39},{"lng":115.8433112,"lat":28.5819082,"median":7.0,"tier":1,"n":1,"canyin":42},{"lng":115.7363049,"lat":28.6944194,"median":8.0,"tier":1,"n":1,"canyin":51},{"lng":115.8382157,"lat":28.6809181,"median":10.0,"tier":2,"n":1,"canyin":46},{"lng":115.9350308,"lat":28.6674167,"median":9.0,"tier":1,"n":1,"canyin":33},{"lng":115.8738844,"lat":28.6494149,"median":21.0,"tier":3,"n":1,"canyin":33},{"lng":115.8738844,"lat":28.7439244,"median":10.0,"tier":2,"n":1,"canyin":43},{"lng":115.8229291,"lat":28.7214221,"median":9.0,"tier":1,"n":1,"canyin":24},{"lng":115.8433112,"lat":28.5954095,"median":12.0,"tier":2,"n":1,"canyin":41},{"lng":115.9808907,"lat":28.7079208,"median":7.0,"tier":1,"n":1,"canyin":29},{"lng":115.8738844,"lat":28.6224122,"median":10.0,"tier":2,"n":1,"canyin":20},{"lng":115.9299353,"lat":28.5414041,"median":9.0,"tier":1,"n":1,"canyin":50},{"lng":115.8484067,"lat":28.6584158,"median":11.5,"tier":2,"n":2,"canyin":22},{"lng":116.0063683,"lat":28.2938794,"median":9.0,"tier":1,"n":1,"canyin":55},{"lng":115.8585978,"lat":28.7439244,"median":10.0,"tier":2,"n":1,"canyin":94},{"lng":115.8738844,"lat":28.7034203,"median":13.0,"tier":2,"n":1,"canyin":24},{"lng":115.9401264,"lat":28.5234023,"median":14.0,"tier":2,"n":2,"canyin":84},{"lng":115.8993621,"lat":28.59991,"median":10.0,"tier":2,"n":1,"canyin":13},{"lng":115.9757951,"lat":28.5729073,"median":7.0,"tier":1,"n":1,"canyin":17},{"lng":115.8382157,"lat":28.6674167,"median":13.0,"tier":2,"n":1,"canyin":32},{"lng":115.9656041,"lat":28.8384338,"median":17.0,"tier":2,"n":1,"canyin":12},{"lng":116.0063683,"lat":28.6719172,"median":14.0,"tier":2,"n":2,"canyin":122},{"lng":115.8025469,"lat":28.6629163,"median":25.0,"tier":3,"n":1,"canyin":37},{"lng":115.5222924,"lat":28.7934293,"median":11.0,"tier":2,"n":2,"canyin":8},{"lng":115.9452219,"lat":28.6449145,"median":33.0,"tier":3,"n":1,"canyin":21},{"lng":115.9350308,"lat":28.6089109,"median":14.0,"tier":2,"n":1,"canyin":73},{"lng":115.8484067,"lat":28.5909091,"median":24.0,"tier":3,"n":2,"canyin":34},{"lng":115.9859862,"lat":28.6269127,"median":9.0,"tier":1,"n":1,"canyin":23},{"lng":115.8229291,"lat":28.7124212,"median":7.0,"tier":1,"n":1,"canyin":24},{"lng":116.0012728,"lat":28.7079208,"median":14.0,"tier":2,"n":1,"canyin":23},{"lng":115.8025469,"lat":28.6179118,"median":20.0,"tier":3,"n":1,"canyin":8},{"lng":115.7872603,"lat":28.6494149,"median":10.0,"tier":2,"n":1,"canyin":20},{"lng":115.8484067,"lat":28.5864086,"median":39.0,"tier":3,"n":1,"canyin":27},{"lng":115.9044576,"lat":28.6719172,"median":13.0,"tier":2,"n":1,"canyin":44},{"lng":115.7363049,"lat":28.7034203,"median":35.0,"tier":3,"n":1,"canyin":29},{"lng":115.8331201,"lat":28.5774077,"median":15.0,"tier":2,"n":1,"canyin":9},{"lng":116.031846,"lat":28.6989199,"median":7.0,"tier":1,"n":1,"canyin":2},{"lng":115.8636933,"lat":28.5684068,"median":33.0,"tier":3,"n":1,"canyin":20},{"lng":115.8840755,"lat":28.7079208,"median":15.0,"tier":2,"n":1,"canyin":11},{"lng":115.7566871,"lat":28.6674167,"median":13.0,"tier":2,"n":1,"canyin":32},{"lng":116.0624192,"lat":28.7259226,"median":13.0,"tier":2,"n":2,"canyin":19},{"lng":115.9401264,"lat":28.7169217,"median":17.0,"tier":2,"n":1,"canyin":51},{"lng":115.8535023,"lat":28.7034203,"median":18.0,"tier":2,"n":1,"canyin":2},{"lng":115.8331201,"lat":28.6944194,"median":14.0,"tier":2,"n":1,"canyin":39},{"lng":115.8025469,"lat":28.6134113,"median":33.5,"tier":3,"n":4,"canyin":73},{"lng":115.9656041,"lat":28.6809181,"median":30.0,"tier":3,"n":1,"canyin":94},{"lng":115.8840755,"lat":28.7124212,"median":16.0,"tier":2,"n":1,"canyin":3}],"gap_A":[{"lng":115.5528656,"lat":28.8429343,"canyin":51,"supply":0,"expected":0.7,"deficit":0.7},{"lng":115.746496,"lat":28.6809181,"canyin":74,"supply":0,"expected":1.1,"deficit":1.1},{"lng":115.7821648,"lat":28.6224122,"canyin":54,"supply":0,"expected":0.8,"deficit":0.8},{"lng":115.8025469,"lat":28.6224122,"canyin":59,"supply":0,"expected":0.8,"deficit":0.8},{"lng":115.8076424,"lat":28.6989199,"canyin":51,"supply":0,"expected":0.7,"deficit":0.7},{"lng":115.8178335,"lat":28.6764176,"canyin":62,"supply":0,"expected":0.9,"deficit":0.9},{"lng":115.8280246,"lat":28.689919,"canyin":56,"supply":0,"expected":0.8,"deficit":0.8},{"lng":115.8280246,"lat":28.6944194,"canyin":57,"supply":0,"expected":0.8,"deficit":0.8},{"lng":115.8382157,"lat":28.6764176,"canyin":149,"supply":1,"expected":2.1,"deficit":1.1},{"lng":115.8382157,"lat":28.7439244,"canyin":56,"supply":0,"expected":0.8,"deficit":0.8},{"lng":115.8433112,"lat":28.6539154,"canyin":59,"supply":0,"expected":0.8,"deficit":0.8},{"lng":115.8433112,"lat":28.6764176,"canyin":260,"supply":1,"expected":3.7,"deficit":2.7},{"lng":115.8585978,"lat":28.6944194,"canyin":59,"supply":0,"expected":0.8,"deficit":0.8},{"lng":115.8585978,"lat":28.7394239,"canyin":133,"supply":0,"expected":1.9,"deficit":1.9},{"lng":115.8585978,"lat":28.7754275,"canyin":54,"supply":0,"expected":0.8,"deficit":0.8},{"lng":115.8636933,"lat":28.5954095,"canyin":72,"supply":0,"expected":1.0,"deficit":1.0},{"lng":115.8636933,"lat":28.6314131,"canyin":62,"supply":0,"expected":0.9,"deficit":0.9},{"lng":115.8636933,"lat":28.7034203,"canyin":72,"supply":0,"expected":1.0,"deficit":1.0},{"lng":115.8687889,"lat":28.6989199,"canyin":148,"supply":1,"expected":2.1,"deficit":1.1},{"lng":115.8738844,"lat":28.6269127,"canyin":50,"supply":0,"expected":0.7,"deficit":0.7},{"lng":115.8789799,"lat":28.5819082,"canyin":74,"supply":0,"expected":1.1,"deficit":1.1},{"lng":115.8789799,"lat":28.5864086,"canyin":68,"supply":0,"expected":1.0,"deficit":1.0},{"lng":115.8789799,"lat":28.6449145,"canyin":54,"supply":0,"expected":0.8,"deficit":0.8},{"lng":115.8789799,"lat":28.6584158,"canyin":50,"supply":0,"expected":0.7,"deficit":0.7},{"lng":115.8789799,"lat":28.6674167,"canyin":51,"supply":0,"expected":0.7,"deficit":0.7},{"lng":115.8789799,"lat":28.7034203,"canyin":55,"supply":0,"expected":0.8,"deficit":0.8},{"lng":115.8840755,"lat":28.5729073,"canyin":129,"supply":0,"expected":1.8,"deficit":1.8},{"lng":115.8840755,"lat":28.6494149,"canyin":83,"supply":0,"expected":1.2,"deficit":1.2},{"lng":115.8840755,"lat":28.6854185,"canyin":266,"supply":1,"expected":3.8,"deficit":2.8},{"lng":115.889171,"lat":28.6809181,"canyin":164,"supply":1,"expected":2.3,"deficit":1.3},{"lng":115.8942666,"lat":28.6629163,"canyin":73,"supply":0,"expected":1.0,"deficit":1.0},{"lng":115.8942666,"lat":28.6674167,"canyin":85,"supply":0,"expected":1.2,"deficit":1.2},{"lng":115.8942666,"lat":28.6719172,"canyin":97,"supply":0,"expected":1.4,"deficit":1.4},{"lng":115.8942666,"lat":28.6809181,"canyin":127,"supply":0,"expected":1.8,"deficit":1.8},{"lng":115.8942666,"lat":28.6854185,"canyin":79,"supply":0,"expected":1.1,"deficit":1.1},{"lng":115.8993621,"lat":28.6944194,"canyin":55,"supply":0,"expected":0.8,"deficit":0.8},{"lng":115.9044576,"lat":28.6179118,"canyin":61,"supply":0,"expected":0.9,"deficit":0.9},{"lng":115.9044576,"lat":28.6584158,"canyin":66,"supply":0,"expected":0.9,"deficit":0.9},{"lng":115.9095532,"lat":28.6584158,"canyin":56,"supply":0,"expected":0.8,"deficit":0.8},{"lng":115.9095532,"lat":28.6674167,"canyin":76,"supply":0,"expected":1.1,"deficit":1.1},{"lng":115.9095532,"lat":28.689919,"canyin":88,"supply":0,"expected":1.3,"deficit":1.3},{"lng":115.9146487,"lat":28.6584158,"canyin":79,"supply":0,"expected":1.1,"deficit":1.1},{"lng":115.9146487,"lat":28.6764176,"canyin":75,"supply":0,"expected":1.1,"deficit":1.1},{"lng":115.9197442,"lat":28.640414,"canyin":71,"supply":0,"expected":1.0,"deficit":1.0},{"lng":115.9197442,"lat":28.6674167,"canyin":73,"supply":0,"expected":1.0,"deficit":1.0},{"lng":115.9248398,"lat":28.550405,"canyin":83,"supply":0,"expected":1.2,"deficit":1.2},{"lng":115.9248398,"lat":28.6854185,"canyin":56,"supply":0,"expected":0.8,"deficit":0.8},{"lng":115.9299353,"lat":28.6539154,"canyin":62,"supply":0,"expected":0.9,"deficit":0.9},{"lng":115.9350308,"lat":28.5414041,"canyin":50,"supply":0,"expected":0.7,"deficit":0.7},{"lng":115.9350308,"lat":28.6179118,"canyin":69,"supply":0,"expected":1.0,"deficit":1.0},{"lng":115.9401264,"lat":28.5459046,"canyin":71,"supply":0,"expected":1.0,"deficit":1.0},{"lng":115.955413,"lat":28.640414,"canyin":52,"supply":0,"expected":0.7,"deficit":0.7},{"lng":115.955413,"lat":28.6764176,"canyin":54,"supply":0,"expected":0.8,"deficit":0.8},{"lng":115.9656041,"lat":28.6809181,"canyin":94,"supply":0,"expected":1.3,"deficit":1.3},{"lng":115.9706996,"lat":28.640414,"canyin":50,"supply":0,"expected":0.7,"deficit":0.7},{"lng":115.9757951,"lat":28.7079208,"canyin":51,"supply":0,"expected":0.7,"deficit":0.7},{"lng":116.0114639,"lat":28.6719172,"canyin":185,"supply":1,"expected":2.6,"deficit":1.6},{"lng":116.1235657,"lat":28.2848785,"canyin":60,"supply":0,"expected":0.9,"deficit":0.9},{"lng":116.240763,"lat":28.3928893,"canyin":77,"supply":0,"expected":1.1,"deficit":1.1},{"lng":116.2611451,"lat":28.370387,"canyin":84,"supply":0,"expected":1.2,"deficit":1.2},{"lng":116.2713362,"lat":28.3658866,"canyin":68,"supply":0,"expected":1.0,"deficit":1.0}],"gap_B":[{"lng":115.5477701,"lat":28.8384338,"canyin":35},{"lng":115.5528656,"lat":28.8384338,"canyin":25},{"lng":115.5528656,"lat":28.8429343,"canyin":51},{"lng":115.5579612,"lat":28.8384338,"canyin":29},{"lng":115.5630567,"lat":28.8429343,"canyin":23},{"lng":115.5681523,"lat":28.8474347,"canyin":22},{"lng":115.5732478,"lat":28.8429343,"canyin":24},{"lng":115.5783433,"lat":28.8474347,"canyin":26},{"lng":115.6598719,"lat":28.8519352,"canyin":21},{"lng":115.6853496,"lat":28.5954095,"canyin":26},{"lng":115.7261139,"lat":28.6989199,"canyin":29},{"lng":115.7312094,"lat":28.6224122,"canyin":26},{"lng":115.7312094,"lat":28.6269127,"canyin":33},{"lng":115.7312094,"lat":28.7124212,"canyin":42},{"lng":115.7312094,"lat":28.7169217,"canyin":37},{"lng":115.7363049,"lat":28.7034203,"canyin":29},{"lng":115.7363049,"lat":28.7079208,"canyin":24},{"lng":115.7414005,"lat":28.7079208,"canyin":35},{"lng":115.746496,"lat":28.6089109,"canyin":24},{"lng":115.746496,"lat":28.6809181,"canyin":74},{"lng":115.746496,"lat":28.6944194,"canyin":23},{"lng":115.7515916,"lat":28.6359136,"canyin":28},{"lng":115.7617826,"lat":28.6089109,"canyin":47},{"lng":115.7617826,"lat":28.6539154,"canyin":40},{"lng":115.7770692,"lat":28.5729073,"canyin":22},{"lng":115.7821648,"lat":28.6224122,"canyin":54},{"lng":115.7821648,"lat":28.6629163,"canyin":39},{"lng":115.7872603,"lat":28.6584158,"canyin":21},{"lng":115.7923558,"lat":28.5819082,"canyin":24},{"lng":115.7923558,"lat":28.6179118,"canyin":34},{"lng":115.7923558,"lat":28.6269127,"canyin":20},{"lng":115.7923558,"lat":28.6809181,"canyin":24},{"lng":115.7923558,"lat":28.8879388,"canyin":26},{"lng":115.7974514,"lat":28.5729073,"canyin":25},{"lng":115.7974514,"lat":28.5774077,"canyin":47},{"lng":115.7974514,"lat":28.6224122,"canyin":35},{"lng":115.7974514,"lat":28.6809181,"canyin":24},{"lng":115.7974514,"lat":28.7124212,"canyin":22},{"lng":115.8025469,"lat":28.5594059,"canyin":33},{"lng":115.8025469,"lat":28.6224122,"canyin":59},{"lng":115.8025469,"lat":28.6629163,"canyin":37},{"lng":115.8025469,"lat":28.6674167,"canyin":21},{"lng":115.8025469,"lat":28.6719172,"canyin":20},{"lng":115.8025469,"lat":28.6809181,"canyin":42},{"lng":115.8076424,"lat":28.59991,"canyin":35},{"lng":115.8076424,"lat":28.6719172,"canyin":43},{"lng":115.8076424,"lat":28.689919,"canyin":21},{"lng":115.8076424,"lat":28.6989199,"canyin":51},{"lng":115.8076424,"lat":28.7034203,"canyin":31},{"lng":115.8076424,"lat":28.7259226,"canyin":24},{"lng":115.812738,"lat":28.6044104,"canyin":20},{"lng":115.812738,"lat":28.6809181,"canyin":35},{"lng":115.812738,"lat":28.6944194,"canyin":39},{"lng":115.8178335,"lat":28.6134113,"canyin":27},{"lng":115.8178335,"lat":28.6224122,"canyin":21},{"lng":115.8178335,"lat":28.6764176,"canyin":62},{"lng":115.8178335,"lat":28.689919,"canyin":33},{"lng":115.8229291,"lat":28.6719172,"canyin":22},{"lng":115.8229291,"lat":28.6764176,"canyin":37},{"lng":115.8280246,"lat":28.6854185,"canyin":21},{"lng":115.8280246,"lat":28.689919,"canyin":56},{"lng":115.8280246,"lat":28.6944194,"canyin":57},{"lng":115.8280246,"lat":28.7439244,"canyin":22},{"lng":115.8280246,"lat":28.7484248,"canyin":21},{"lng":115.8331201,"lat":28.5684068,"canyin":20},{"lng":115.8331201,"lat":28.6584158,"canyin":49},{"lng":115.8331201,"lat":28.730423,"canyin":33},{"lng":115.8331201,"lat":28.7394239,"canyin":26},{"lng":115.8331201,"lat":28.7529253,"canyin":28},{"lng":115.8382157,"lat":28.6449145,"canyin":21},{"lng":115.8382157,"lat":28.6494149,"canyin":35},{"lng":115.8382157,"lat":28.6629163,"canyin":22},{"lng":115.8382157,"lat":28.6944194,"canyin":29},{"lng":115.8382157,"lat":28.7439244,"canyin":56},{"lng":115.8433112,"lat":28.6494149,"canyin":47},{"lng":115.8433112,"lat":28.6539154,"canyin":59},{"lng":115.8433112,"lat":28.6584158,"canyin":36},{"lng":115.8433112,"lat":28.6629163,"canyin":34},{"lng":115.8433112,"lat":28.6809181,"canyin":25},{"lng":115.8433112,"lat":28.9374437,"canyin":22},{"lng":115.8484067,"lat":28.5864086,"canyin":27},{"lng":115.8484067,"lat":28.5954095,"canyin":22},{"lng":115.8484067,"lat":28.6044104,"canyin":29},{"lng":115.8484067,"lat":28.6269127,"canyin":45},{"lng":115.8484067,"lat":28.6314131,"canyin":20},{"lng":115.8484067,"lat":28.6809181,"canyin":27},{"lng":115.8484067,"lat":28.6989199,"canyin":22},{"lng":115.8535023,"lat":28.6224122,"canyin":30},{"lng":115.8535023,"lat":28.6809181,"canyin":22},{"lng":115.8535023,"lat":28.7664266,"canyin":24},{"lng":115.8585978,"lat":28.509901,"canyin":25},{"lng":115.8585978,"lat":28.6269127,"canyin":27},{"lng":115.8585978,"lat":28.6764176,"canyin":28},{"lng":115.8585978,"lat":28.6809181,"canyin":28},{"lng":115.8585978,"lat":28.6944194,"canyin":59},{"lng":115.8585978,"lat":28.7394239,"canyin":133},{"lng":115.8585978,"lat":28.7754275,"canyin":54},{"lng":115.8636933,"lat":28.5684068,"canyin":20},{"lng":115.8636933,"lat":28.5954095,"canyin":72},{"lng":115.8636933,"lat":28.6314131,"canyin":62},{"lng":115.8636933,"lat":28.7034203,"canyin":72},{"lng":115.8687889,"lat":28.5639064,"canyin":31},{"lng":115.8687889,"lat":28.59991,"canyin":23},{"lng":115.8687889,"lat":28.6224122,"canyin":27},{"lng":115.8687889,"lat":28.640414,"canyin":28},{"lng":115.8687889,"lat":28.6449145,"canyin":49},{"lng":115.8687889,"lat":28.7439244,"canyin":34},{"lng":115.8738844,"lat":28.5864086,"canyin":32},{"lng":115.8738844,"lat":28.59991,"canyin":31},{"lng":115.8738844,"lat":28.6269127,"canyin":50},{"lng":115.8738844,"lat":28.6449145,"canyin":27},{"lng":115.8738844,"lat":28.6584158,"canyin":27},{"lng":115.8738844,"lat":28.7124212,"canyin":25},{"lng":115.8789799,"lat":28.5774077,"canyin":23},{"lng":115.8789799,"lat":28.5819082,"canyin":74},{"lng":115.8789799,"lat":28.5864086,"canyin":68},{"lng":115.8789799,"lat":28.6449145,"canyin":54},{"lng":115.8789799,"lat":28.6584158,"canyin":50},{"lng":115.8789799,"lat":28.6629163,"canyin":36},{"lng":115.8789799,"lat":28.6674167,"canyin":51},{"lng":115.8789799,"lat":28.6719172,"canyin":26},{"lng":115.8789799,"lat":28.6809181,"canyin":20},{"lng":115.8789799,"lat":28.7034203,"canyin":55},{"lng":115.8789799,"lat":28.7214221,"canyin":27},{"lng":115.8789799,"lat":28.7484248,"canyin":28},{"lng":115.8840755,"lat":28.5729073,"canyin":129},{"lng":115.8840755,"lat":28.5954095,"canyin":29},{"lng":115.8840755,"lat":28.59991,"canyin":20},{"lng":115.8840755,"lat":28.6314131,"canyin":28},{"lng":115.8840755,"lat":28.6359136,"canyin":29},{"lng":115.8840755,"lat":28.6449145,"canyin":39},{"lng":115.8840755,"lat":28.6494149,"canyin":83},{"lng":115.8840755,"lat":28.6539154,"canyin":30},{"lng":115.889171,"lat":28.5774077,"canyin":45},{"lng":115.889171,"lat":28.5864086,"canyin":25},{"lng":115.889171,"lat":28.59991,"canyin":46},{"lng":115.889171,"lat":28.640414,"canyin":21},{"lng":115.889171,"lat":28.6629163,"canyin":20},{"lng":115.889171,"lat":28.689919,"canyin":47},{"lng":115.8942666,"lat":28.6539154,"canyin":25},{"lng":115.8942666,"lat":28.6629163,"canyin":73},{"lng":115.8942666,"lat":28.6674167,"canyin":85},{"lng":115.8942666,"lat":28.6719172,"canyin":97},{"lng":115.8942666,"lat":28.6809181,"canyin":127},{"lng":115.8942666,"lat":28.6854185,"canyin":79},{"lng":115.8993621,"lat":28.689919,"canyin":45},{"lng":115.8993621,"lat":28.6944194,"canyin":55},{"lng":115.8993621,"lat":28.6989199,"canyin":33},{"lng":115.9044576,"lat":28.6179118,"canyin":61},{"lng":115.9044576,"lat":28.6224122,"canyin":35},{"lng":115.9044576,"lat":28.6494149,"canyin":41},{"lng":115.9044576,"lat":28.6584158,"canyin":66},{"lng":115.9044576,"lat":28.6629163,"canyin":36},{"lng":115.9044576,"lat":28.6854185,"canyin":45},{"lng":115.9095532,"lat":28.5729073,"canyin":23},{"lng":115.9095532,"lat":28.5909091,"canyin":25},{"lng":115.9095532,"lat":28.6314131,"canyin":34},{"lng":115.9095532,"lat":28.6359136,"canyin":21},{"lng":115.9095532,"lat":28.6449145,"canyin":32},{"lng":115.9095532,"lat":28.6494149,"canyin":31},{"lng":115.9095532,"lat":28.6584158,"canyin":56},{"lng":115.9095532,"lat":28.6674167,"canyin":76},{"lng":115.9095532,"lat":28.689919,"canyin":88},{"lng":115.9095532,"lat":28.6989199,"canyin":22},{"lng":115.9095532,"lat":28.8384338,"canyin":24},{"lng":115.9146487,"lat":28.3613861,"canyin":25},{"lng":115.9146487,"lat":28.5639064,"canyin":20},{"lng":115.9146487,"lat":28.5774077,"canyin":25},{"lng":115.9146487,"lat":28.6494149,"canyin":25},{"lng":115.9146487,"lat":28.6584158,"canyin":79},{"lng":115.9146487,"lat":28.6629163,"canyin":42},{"lng":115.9146487,"lat":28.6674167,"canyin":42},{"lng":115.9146487,"lat":28.6764176,"canyin":75},{"lng":115.9146487,"lat":28.7034203,"canyin":40},{"lng":115.9146487,"lat":28.7079208,"canyin":33},{"lng":115.9146487,"lat":28.8609361,"canyin":25},{"lng":115.9197442,"lat":28.5459046,"canyin":26},{"lng":115.9197442,"lat":28.550405,"canyin":40},{"lng":115.9197442,"lat":28.5594059,"canyin":43},{"lng":115.9197442,"lat":28.5774077,"canyin":24},{"lng":115.9197442,"lat":28.5819082,"canyin":30},{"lng":115.9197442,"lat":28.6224122,"canyin":26},{"lng":115.9197442,"lat":28.6314131,"canyin":26},{"lng":115.9197442,"lat":28.6359136,"canyin":39},{"lng":115.9197442,"lat":28.640414,"canyin":71},{"lng":115.9197442,"lat":28.6584158,"canyin":41},{"lng":115.9197442,"lat":28.6674167,"canyin":73},{"lng":115.9197442,"lat":28.6809181,"canyin":25},{"lng":115.9197442,"lat":28.6854185,"canyin":25},{"lng":115.9197442,"lat":28.6989199,"canyin":24},{"lng":115.9197442,"lat":28.7034203,"canyin":20},{"lng":115.9248398,"lat":28.550405,"canyin":83},{"lng":115.9248398,"lat":28.5549055,"canyin":30},{"lng":115.9248398,"lat":28.5639064,"canyin":31},{"lng":115.9248398,"lat":28.5729073,"canyin":32},{"lng":115.9248398,"lat":28.6359136,"canyin":48},{"lng":115.9248398,"lat":28.6539154,"canyin":23},{"lng":115.9248398,"lat":28.6629163,"canyin":44},{"lng":115.9248398,"lat":28.6674167,"canyin":31},{"lng":115.9248398,"lat":28.6854185,"canyin":56},{"lng":115.9248398,"lat":28.689919,"canyin":28},{"lng":115.9248398,"lat":28.7034203,"canyin":28},{"lng":115.9248398,"lat":28.7079208,"canyin":21},{"lng":115.9299353,"lat":28.5459046,"canyin":38},{"lng":115.9299353,"lat":28.6089109,"canyin":34},{"lng":115.9299353,"lat":28.640414,"canyin":33},{"lng":115.9299353,"lat":28.6494149,"canyin":30},{"lng":115.9299353,"lat":28.6539154,"canyin":62},{"lng":115.9299353,"lat":28.6674167,"canyin":26},{"lng":115.9299353,"lat":28.6764176,"canyin":39},{"lng":115.9299353,"lat":28.6809181,"canyin":22},{"lng":115.9350308,"lat":28.5189019,"canyin":22},{"lng":115.9350308,"lat":28.5324032,"canyin":30},{"lng":115.9350308,"lat":28.5369037,"canyin":26},{"lng":115.9350308,"lat":28.5414041,"canyin":50},{"lng":115.9350308,"lat":28.6179118,"canyin":69},{"lng":115.9350308,"lat":28.640414,"canyin":39},{"lng":115.9350308,"lat":28.6539154,"canyin":34},{"lng":115.9350308,"lat":28.6629163,"canyin":28},{"lng":115.9350308,"lat":28.6719172,"canyin":31},{"lng":115.9350308,"lat":28.6764176,"canyin":24},{"lng":115.9350308,"lat":28.6854185,"canyin":38},{"lng":115.9401264,"lat":28.5279028,"canyin":22},{"lng":115.9401264,"lat":28.5324032,"canyin":27},{"lng":115.9401264,"lat":28.5369037,"canyin":21},{"lng":115.9401264,"lat":28.5459046,"canyin":71},{"lng":115.9401264,"lat":28.6179118,"canyin":48},{"lng":115.9452219,"lat":28.5189019,"canyin":29},{"lng":115.9452219,"lat":28.5369037,"canyin":42},{"lng":115.9452219,"lat":28.5459046,"canyin":28},{"lng":115.9452219,"lat":28.550405,"canyin":36},{"lng":115.9452219,"lat":28.6179118,"canyin":22},{"lng":115.9452219,"lat":28.640414,"canyin":45},{"lng":115.9452219,"lat":28.6449145,"canyin":21},{"lng":115.9452219,"lat":28.6494149,"canyin":33},{"lng":115.9452219,"lat":28.689919,"canyin":22},{"lng":115.9452219,"lat":28.8519352,"canyin":27},{"lng":115.9503175,"lat":28.5414041,"canyin":25},{"lng":115.9503175,"lat":28.5909091,"canyin":31},{"lng":115.9503175,"lat":28.6089109,"canyin":28},{"lng":115.9503175,"lat":28.6179118,"canyin":25},{"lng":115.9503175,"lat":28.6314131,"canyin":34},{"lng":115.9503175,"lat":28.6359136,"canyin":22},{"lng":115.9503175,"lat":28.6449145,"canyin":49},{"lng":115.9503175,"lat":28.6494149,"canyin":26},{"lng":115.9503175,"lat":28.6539154,"canyin":20},{"lng":115.9503175,"lat":28.6629163,"canyin":35},{"lng":115.9503175,"lat":28.6674167,"canyin":47},{"lng":115.9503175,"lat":28.6719172,"canyin":35},{"lng":115.9503175,"lat":28.6854185,"canyin":49},{"lng":115.9503175,"lat":28.6944194,"canyin":31},{"lng":115.9503175,"lat":28.6989199,"canyin":23},{"lng":115.9503175,"lat":28.7124212,"canyin":29},{"lng":115.955413,"lat":28.59991,"canyin":33},{"lng":115.955413,"lat":28.640414,"canyin":52},{"lng":115.955413,"lat":28.6719172,"canyin":31},{"lng":115.955413,"lat":28.6764176,"canyin":54},{"lng":115.955413,"lat":28.6854185,"canyin":36},{"lng":115.9605085,"lat":28.6854185,"canyin":28},{"lng":115.9656041,"lat":28.4243924,"canyin":28},{"lng":115.9656041,"lat":28.6044104,"canyin":27},{"lng":115.9656041,"lat":28.6179118,"canyin":21},{"lng":115.9656041,"lat":28.640414,"canyin":23},{"lng":115.9656041,"lat":28.6629163,"canyin":26},{"lng":115.9656041,"lat":28.6674167,"canyin":20},{"lng":115.9656041,"lat":28.6809181,"canyin":94},{"lng":115.9656041,"lat":28.6854185,"canyin":23},{"lng":115.9706996,"lat":28.4333933,"canyin":25},{"lng":115.9706996,"lat":28.640414,"canyin":50},{"lng":115.9706996,"lat":28.6494149,"canyin":20},{"lng":115.9757951,"lat":28.6584158,"canyin":23},{"lng":115.9757951,"lat":28.6944194,"canyin":34},{"lng":115.9757951,"lat":28.7079208,"canyin":51},{"lng":115.9808907,"lat":28.6449145,"canyin":22},{"lng":115.9808907,"lat":28.7124212,"canyin":22},{"lng":115.9808907,"lat":28.7169217,"canyin":28},{"lng":115.9859862,"lat":28.6359136,"canyin":23},{"lng":115.9859862,"lat":28.6539154,"canyin":47},{"lng":115.9859862,"lat":28.7169217,"canyin":39},{"lng":115.9910817,"lat":28.6314131,"canyin":24},{"lng":116.0012728,"lat":28.689919,"canyin":24},{"lng":116.0012728,"lat":28.6944194,"canyin":26},{"lng":116.0063683,"lat":28.7034203,"canyin":24},{"lng":116.0114639,"lat":28.6809181,"canyin":32},{"lng":116.0114639,"lat":28.7034203,"canyin":22},{"lng":116.0165594,"lat":28.6629163,"canyin":26},{"lng":116.0165594,"lat":28.7169217,"canyin":21},{"lng":116.021655,"lat":28.6989199,"canyin":25},{"lng":116.021655,"lat":28.7574257,"canyin":27},{"lng":116.0267505,"lat":28.7619262,"canyin":26},{"lng":116.0369416,"lat":28.689919,"canyin":41},{"lng":116.0828014,"lat":28.3433843,"canyin":21},{"lng":116.0828014,"lat":28.6674167,"canyin":21},{"lng":116.0828014,"lat":28.6719172,"canyin":28},{"lng":116.0929925,"lat":28.3478848,"canyin":29},{"lng":116.098088,"lat":28.7664266,"canyin":24},{"lng":116.1235657,"lat":28.2848785,"canyin":60},{"lng":116.1286612,"lat":28.2848785,"canyin":28},{"lng":116.1388523,"lat":28.6539154,"canyin":20},{"lng":116.174521,"lat":28.2263726,"canyin":36},{"lng":116.1796166,"lat":28.2263726,"canyin":20},{"lng":116.240763,"lat":28.3883888,"canyin":35},{"lng":116.240763,"lat":28.3928893,"canyin":77},{"lng":116.2458585,"lat":28.3748875,"canyin":21},{"lng":116.2458585,"lat":28.3793879,"canyin":41},{"lng":116.2509541,"lat":28.370387,"canyin":26},{"lng":116.2509541,"lat":28.3793879,"canyin":44},{"lng":116.2560496,"lat":28.3613861,"canyin":49},{"lng":116.2560496,"lat":28.370387,"canyin":33},{"lng":116.2560496,"lat":28.3793879,"canyin":31},{"lng":116.2611451,"lat":28.3658866,"canyin":24},{"lng":116.2611451,"lat":28.370387,"canyin":84},{"lng":116.2611451,"lat":28.3793879,"canyin":46},{"lng":116.2662407,"lat":28.3748875,"canyin":37},{"lng":116.2713362,"lat":28.3613861,"canyin":26},{"lng":116.2713362,"lat":28.3658866,"canyin":68},{"lng":116.2713362,"lat":28.370387,"canyin":36},{"lng":116.2764318,"lat":28.3748875,"canyin":24},{"lng":116.383438,"lat":28.6809181,"canyin":24}]};
+
+/* ==== 常量与状态 ==== */
+const TIER_COLORS = {1:'#bae4bc',2:'#99d8c9',3:'#7bccc4',4:'#43a2ca',5:'#0868ac'};
+/* 气泡半径：按格内餐饮记录数缩放 5–15px（sqrt 尺度，min/max 来自本数据集） */
+const CANYIN_MIN = Math.min(...DATA.price_grid.map(c=>c.canyin));
+const CANYIN_MAX = Math.max(...DATA.price_grid.map(c=>c.canyin));
+function bubbleR(n){ const t=(Math.sqrt(Math.max(n,0))-Math.sqrt(CANYIN_MIN))/(Math.sqrt(CANYIN_MAX)-Math.sqrt(CANYIN_MIN)||1); return 5+10*Math.min(Math.max(t,0),1); }
+const INIT_CENTER = [115.858, 28.683];
+const INIT_ZOOM = 13;
+const BIZ = [
+  {name:'八一广场', center:[115.904477,28.673856]},
+  {name:'红谷滩万达', center:[115.848837,28.692923]},
+  {name:'南昌万象城', center:[115.847511,28.655421]}
+];
+const state = { budget:200, priceEnabled:true, gapAEnabled:true, gapBEnabled:false, activeBiz:0, summaryOpen:true };
+const $ = id => document.getElementById(id);
+const errorBox = $('error-box'), loading = $('loading');
+function showError(msg){ errorBox.textContent = msg; errorBox.style.display='block'; }
+function hideLoading(){ loading.style.display='none'; }
+function fail(msg){ if(frontageStartup && !frontageStartup.isFailed()){ frontageStartup.fail(new Error(msg)); } else { $('loading-text').textContent = msg; const sp=loading.querySelector('.spin'); if(sp) sp.style.display='none'; showError(msg); } }
+
+/* ==== 数据校验 ==== */
+function validateData(d){
+  if(!d || !Array.isArray(d.price_grid) || !Array.isArray(d.gap_A) || !Array.isArray(d.gap_B)) throw new Error('业务数据缺失');
+  const ok = c => Number.isFinite(c.lng)&&Number.isFinite(c.lat)&&c.lng>110&&c.lng<120&&c.lat>24&&c.lat<32;
+  for(const arr of [d.price_grid,d.gap_A,d.gap_B]) for(const c of arr){ if(!ok(c)) throw new Error('存在非法坐标的网格记录'); }
+  for(const c of d.price_grid){ if(!(c.tier>=1&&c.tier<=5)||!Number.isFinite(c.median)) throw new Error('价格档位非法'); }
+}
+
+/* ==== 几何工具 ==== */
+function cellRing(lng, lat, dlng, dlat){
+  const hx=dlng/2, hy=dlat/2;
+  return [[lng-hx,lat-hy],[lng+hx,lat-hy],[lng+hx,lat+hy],[lng-hx,lat+hy],[lng-hx,lat-hy]];
+}
+
+/* ==== 主初始化 ==== */
+let map, loca, priceLayer, gapALayer, gapAGlowLayer, gapBLayer, infoWindow, highlightCircle;
+let overlayClickPending=false, overlayClickTimer;
+let destroyed=false;
+
+let frontageStartup = null;
+function boot(){
+  try{
+    /* 协议：SDK 请求前创建控制器（此处 SDK 为 script 同步加载，boot 时已就绪或已失败） */
+    frontageStartup = createFrontageStartup({mask: $('loading'), status: $('panel-status')});
+    frontageStartup.start({
+      prepareResults(){
+        /* 基准结果先于图层：校验数据并渲染统计/看板/滑块（不依赖地图实例） */
+        validateData(DATA);
+        bindUI();
+        renderBiz(0, false);
+        updateBudgetUI();
+        updatePriceCount();
+      },
+      createMap(){
+        if(typeof AMap==='undefined'||typeof Loca==='undefined') throw new Error('地图 SDK 加载失败，请检查网络后刷新');
+        const el = $('map');
+        if(el.clientWidth<=0||el.clientHeight<=0) throw new Error('地图容器未就绪');
+        return new AMap.Map(el, {showOversea:true, viewMode:'3D', pitch:0, zoom:INIT_ZOOM, center:INIT_CENTER, mapStyle:'amap://styles/whitesmoke', features:['bg','road','building'], showIndoorMap:false});
+      },
+      mountLayers(mapInstance){
+        map = mapInstance;
+        HTMLTheme.bindMap(map);
+        MapTools.bind(map, {viewMode:'3D'});
+        mountBusinessLayers();
+      }
+    });
+  }catch(err){
+    fail('地图业务初始化失败：'+(err&&err.message?err.message:'未知错误'));
+  }
+}
+
+/* 图层挂载（原 boot 主体，逻辑不变；renderBiz 中的 highlightCircle 延迟到本函数末尾生效） */
+function mountBusinessLayers(){
+  {
+
+    loca = new Loca.Container({map});
+    /* 价格热力层：气泡点阵（每格中心一枚圆形气泡，色=档位，径=餐饮记录数 5–15px，0.75 透明度）。
+       放弃面块填涂，不遮挡底图街道与地标；预算过滤为逐泡样式更新，数据与计数口径不变。 */
+    /* 渲染阈值：餐饮记录数 <3 的网格不渲染气泡/红点（用户规格 2026-11-30），仅展示核心网格 */
+    const MIN_CANYIN = 3;
+    const priceEntries = DATA.price_grid.map((c,i)=>{
+      const ov = new AMap.CircleMarker({center:[c.lng,c.lat], radius:bubbleR(c.canyin), bubble:true,
+        strokeColor:'#ffffff', strokeWeight:1, strokeOpacity:0.9,
+        fillColor:TIER_COLORS[c.tier]||'#cccccc', fillOpacity:0.75, zIndex:110, cursor:'default'});
+      bindHover(ov, ()=> '该网格餐饮记录：<b>'+c.canyin+'</b> 条<br>中位价格档位：<b>L'+c.tier+'</b>（'+c.median+' 元）', [c.lng,c.lat]);
+      return {id:'pg-'+i, data:c, overlay:ov};
+    });
+    priceLayer = createMapOverlayLayer({map, entries:priceEntries, expectedCount:DATA.price_grid.length, visible:true,
+      filter:c=>c.canyin>=MIN_CANYIN,
+      onChange(){ updatePriceCount(); }});
+    priceLayer.entriesRef = priceEntries;
+
+    /* 单 popup 复用 */
+    infoWindow = new AMap.InfoWindow({isCustom:false, offset:new AMap.Pixel(0,-4), closeWhenClickMap:true});
+
+    const {dlng,dlat} = DATA.grid_step;
+    function markClick(feature, kind){
+      if(MapTools.isMeasuring(map)) return;
+      overlayClickPending=true; clearTimeout(overlayClickTimer);
+      overlayClickTimer=setTimeout(()=>{overlayClickPending=false;},0);
+      const c=feature;
+      let html;
+      if(kind==='A'){
+        html = '<div class="gap-card"><h4 style="color:#d7301f">A 类缺口格 · 高需求低供给</h4>'
+          +'<div class="row"><span>该格餐饮记录数</span><b>'+c.canyin+'</b></div>'
+          +'<div class="row"><span>应配平价门店数</span><b>'+c.expected.toFixed(1)+'</b></div>'
+          +'<div class="row"><span>实有平价门店数</span><b>'+c.supply+'</b></div>'
+          +'<div class="row"><span>理论缺口</span><b>'+c.deficit.toFixed(1)+'</b></div>'
+          +'<div class="foot">供给侧代理测算，未叠加客流，不推导盈利</div></div>';
+      }else{
+        html = '<div class="gap-card"><h4 style="color:#f16913">B 类盲区格 · 零平价供给</h4>'
+          +'<div class="row"><span>该格餐饮记录数</span><b>'+c.canyin+'</b></div>'
+          +'<div>该格 100% 餐饮记录处于零平价供给状态</div>'
+          +'<div class="foot">可下发便民生活圈核查名单</div></div>';
+      }
+      infoWindow.setContent(html);
+      infoWindow.open(map, [c.lng, c.lat]);
+    }
+    /* A 类：红色呼吸灯（中心 r6 + 光晕 7–15px 正弦扩散；canvas 覆盖物不支持 CSS box-shadow，用 rAF 等效实现） */
+    const aGlowEntries = DATA.gap_A.map((c,i)=>{
+      const ov = new AMap.CircleMarker({center:[c.lng,c.lat], radius:11, bubble:true,
+        strokeColor:'#d7301f', strokeWeight:1, strokeOpacity:0.3,
+        fillColor:'#d7301f', fillOpacity:0.12, zIndex:129});
+      return {id:'gag-'+i, data:c, overlay:ov};
+    });
+    gapAGlowLayer = createMapOverlayLayer({map, entries:aGlowEntries, expectedCount:DATA.gap_A.length, visible:true, onChange(){}});
+    /* 呼吸动画：光晕半径 12↔17px 循环（单一 rAF，页面销毁时停止） */
+    startBreathing(aGlowEntries);
+    const aEntries = DATA.gap_A.map((c,i)=>{
+      const ov = new AMap.CircleMarker({center:[c.lng,c.lat], radius:6, bubble:true,
+        strokeColor:'#ffffff', strokeWeight:1.5, strokeOpacity:1,
+        fillColor:'#d7301f', fillOpacity:0.95, zIndex:130, cursor:'pointer'});
+      bindHover(ov, ()=> 'A类缺口格 · 高需求低供给<br>理论缺口：约 <b>'+c.deficit.toFixed(1)+'</b> 家', [c.lng,c.lat]);
+      ov.on('click', ()=>{ hideTip(); markClick(c,'A'); });
+      return {id:'ga-'+i, data:c, overlay:ov};
+    });
+    gapALayer = createMapOverlayLayer({map, entries:aEntries, expectedCount:DATA.gap_A.length, visible:true,
+      onChange(counts){ $('gap-a-count').textContent='已挂载 '+counts.mounted+'/'+counts.total+' · 显示 '+counts.visible; }});
+    /* B 类：橙虚线 1.5px，间距 6,6，透明填充 */
+    const bEntries = DATA.gap_B.map((c,i)=>{
+      const ov = new AMap.Polygon({path:cellRing(c.lng,c.lat,dlng,dlat), bubble:true,
+        strokeColor:'#f16913', strokeWeight:1.5, strokeOpacity:1, strokeStyle:'dashed', strokeDasharray:[6,6],
+        fillColor:'#f16913', fillOpacity:0, zIndex:125, cursor:'pointer'});
+      ov.on('click', ()=>markClick(c,'B'));
+      return {id:'gb-'+i, data:c, overlay:ov};
+    });
+    gapBLayer = createMapOverlayLayer({map, entries:bEntries, expectedCount:DATA.gap_B.length, visible:false,
+      onChange(counts){ $('gap-b-count').textContent='已挂载 '+counts.mounted+'/'+counts.total+' · 显示 '+counts.visible; }});
+
+    /* 商圈 1km 高亮圈（上下文图层） */
+    highlightCircle = new AMap.Circle({center:BIZ[0].center, radius:1000, bubble:true,
+      strokeColor:'#1E88E5', strokeWeight:1.5, strokeOpacity:0.55, strokeStyle:'solid',
+      fillColor:'#1E88E5', fillOpacity:0.1, zIndex:100});
+    map.add(highlightCircle);
+    highlightCircle.hide();
+
+    map.on('click', ev=>{
+      if(MapTools.isMeasuring(map)||overlayClickPending) return;
+      if(!ev.target||ev.target===map){ infoWindow.close(); hideTip(); }
+    });
+    map.on('movestart', hideTip);
+    map.on('zoomstart', hideTip);
+
+    /* 图层就绪后同步商圈高亮与预算视觉 */
+    highlightCircle.setCenter(BIZ[state.activeBiz].center);
+    highlightCircle.hide();
+    paintBudget();
+    updatePriceCount();
+  }
+}
+
+/* ==== 预算联动 ==== */
+function visiblePriceCells(){
+  /* 可见口径与渲染一致：餐饮≥3 且档位 ≤ 预算档位上限 */
+  const cap = tierCap(state.budget);
+  return DATA.price_grid.filter(c=>c.canyin>=3 && c.tier<=cap).length;
+}
+function updatePriceCount(){
+  const vis = state.priceEnabled ? visiblePriceCells() : 0;
+  const core = DATA.price_grid.filter(c=>c.canyin>=3).length;
+  $('price-count').textContent = '数据 '+DATA.price_grid.length+' 格 · 核心渲染 '+core+' 格（餐饮≥3）· 图层'+(state.priceEnabled?'开':'关')+' · 预算内显示 '+vis+' 格';
+}
+function updateBudgetUI(){
+  /* 分母 = 核心渲染格数（餐饮≥3），与地图实际展示口径一致 */
+  const total = DATA.price_grid.filter(c=>c.canyin>=3).length;
+  const vis = visiblePriceCells();
+  const pct = total? Math.round(vis/total*100) : 0;
+  $('budget-val').textContent = '预算 ≤ '+state.budget+' 元';
+  $('budget-readout').innerHTML = '当前可见网格平价覆盖率：<b>'+pct+'%</b>';
+  $('budget-hint').style.display = state.budget===15 ? 'block' : 'none';
+  $('budget-slider').style.setProperty('--pct', ((state.budget-5)/195*100)+'%');
+}
+function applyBudget(){
+  /* 档位阈值过滤：超预算档位气泡隐藏，200元时全量恢复 */
+  paintBudget();
+  updateBudgetUI(); updatePriceCount();
+}
+/* Hover Tooltip：深色小提示（价格气泡/缺口红点），点击大卡片逻辑不受影响 */
+const hoverTip = document.getElementById('hover-tip');
+function showTip(html, lnglat){
+  if(!map) return;
+  const px = map.lngLatToContainer(lnglat);
+  if(!px) return;
+  hoverTip.innerHTML = html;
+  hoverTip.style.left = px.getX()+'px';
+  hoverTip.style.top = px.getY()+'px';
+  hoverTip.style.display = 'block';
+  hoverTip.setAttribute('aria-hidden','false');
+}
+function hideTip(){ hoverTip.style.display='none'; hoverTip.setAttribute('aria-hidden','true'); }
+function bindHover(overlay, htmlFn, lnglat){
+  overlay.on('mouseover', ()=>{ if(!MapTools.isMeasuring(map)) showTip(htmlFn(), lnglat); });
+  overlay.on('mouseout', hideTip);
+}
+/* A 类红点呼吸光晕：单一 rAF 驱动全部光晕半径，卸载时取消 */
+let breathRaf = null;
+function startBreathing(glowEntries){
+  const t0 = performance.now();
+  function tick(now){
+    if(destroyed) return;
+    const r = 11 + 4*Math.sin((now-t0)/900*Math.PI);
+    for(const row of glowEntries) row.overlay.setRadius(r);
+    breathRaf = requestAnimationFrame(tick);
+  }
+  breathRaf = requestAnimationFrame(tick);
+}
+/* 预算视觉：按档位阈值过滤（<10 仅L1；<20 L1-L2；<40 至L3；<80 至L4；≥80 全量）。
+   超预算气泡隐藏（组件筛选口径），可见数与覆盖率同源。 */
+function tierCap(budget){ return budget<10?1 : budget<20?2 : budget<40?3 : budget<80?4 : 5; }
+function paintBudget(){
+  const cap = tierCap(state.budget);
+  priceLayer.setFilter(c=>c.canyin>=3 && c.tier<=cap);
+}
+
+/* ==== 商圈卡片联动 ==== */
+function renderBiz(idx, fly){
+  state.activeBiz = idx;
+  const b = BIZ[idx];
+  for(let i=0;i<3;i++){
+    const card = $('biz-card-'+i);
+    card.classList.toggle('active', i===idx);
+    card.setAttribute('aria-pressed', String(i===idx));
+  }
+  if(highlightCircle){
+    highlightCircle.setCenter(b.center);
+    highlightCircle.show();
+  }
+  if(fly && map) map.setZoomAndCenter(14, b.center, false, 600);
+}
+
+/* ==== UI 绑定 ==== */
+function bindUI(){
+  $('toggle-price').addEventListener('change', e=>{
+    state.priceEnabled = e.target.checked;
+    e.target.setAttribute('aria-checked', String(state.priceEnabled));
+    priceLayer.setVisible(state.priceEnabled);
+    updatePriceCount();
+  });
+  $('toggle-gap-a').addEventListener('change', e=>{
+    state.gapAEnabled = e.target.checked;
+    e.target.setAttribute('aria-checked', String(state.gapAEnabled));
+    gapALayer.setVisible(state.gapAEnabled);
+    gapAGlowLayer.setVisible(state.gapAEnabled);
+    if(!state.gapAEnabled) infoWindow.close();
+  });
+  $('toggle-gap-b').addEventListener('change', e=>{
+    state.gapBEnabled = e.target.checked;
+    e.target.setAttribute('aria-checked', String(state.gapBEnabled));
+    gapBLayer.setVisible(state.gapBEnabled);
+    if(!state.gapBEnabled) infoWindow.close();
+  });
+  $('budget-slider').addEventListener('input', e=>{
+    state.budget = Number(e.target.value);
+    applyBudget();
+  });
+  for(let i=0;i<3;i++){
+    const card = $('biz-card-'+i);
+    card.addEventListener('click', ()=>renderBiz(i,true));
+    card.addEventListener('keydown', ev=>{ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); renderBiz(i,true); } });
+  }
+  const toggle = $('summary-toggle'), summary = $('map-summary');
+  function setSummary(open){
+    state.summaryOpen = open;
+    summary.classList.toggle('collapsed', !open);
+    toggle.classList.toggle('shifted', !open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.textContent = open?'收起面板':'展开面板';
+    if(map) setTimeout(()=>map.resize&&map.resize(),0);
+  }
+  toggle.addEventListener('click', ()=>setSummary(!state.summaryOpen));
+  /* 面板默认常驻显示（含窄屏预览环境），不自动折叠；仅用户手动点击可收起 */
+}
+
+window.addEventListener('pagehide', ()=>{
+  if(destroyed) return; destroyed=true;
+  clearTimeout(overlayClickTimer);
+  if(breathRaf) cancelAnimationFrame(breathRaf);
+  frontageStartup&&frontageStartup.dispose();
+  try{
+    if(map){ MapTools.unbind(map); HTMLTheme.unbindMap(map); }
+    gapALayer&&gapALayer.dispose(); gapAGlowLayer&&gapAGlowLayer.dispose(); gapBLayer&&gapBLayer.dispose();
+    priceLayer&&priceLayer.dispose();
+    if(loca){ loca.animate.stop(); loca.destroy(); }
+    map&&map.destroy();
+  }catch(e){}
+});
+
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+})();
+</script>
+</body>
+</html>
